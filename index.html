@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>SamPrag EduTech — Evaluation & Testing Platform</title>
+<title>SamPrag EduTech — Best Evaluation Platform</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -154,7 +154,7 @@ body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background-colo
   <main class="flex-1 flex items-center justify-center px-4 py-8">
     <div class="w-full max-w-4xl">
       <div class="text-center mb-8">
-        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Welcome to Examination Portal</h2>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Welcome to Evaluation Portal</h2>
         <p class="text-sm text-slate-300 mt-1.5">Select your portal below to sign in securely</p>
       </div>
 
@@ -195,7 +195,7 @@ body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background-colo
             </form>
           </div>
           <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500">
-            <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>Please contact your admin for password reset.
+            <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>lease contact your admin to reset your password.
           </div>
         </div>
 
@@ -235,11 +235,11 @@ body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background-colo
             </form>
           </div>
           <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500">
-            <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>Contact Site Owner to reset admin password.
+            <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>Please contact the site owner to reset your administrator password.
           </div>
         </div>
       </div>
-      <p class="text-center text-[11px] text-slate-500 mt-6">Demo: Master <code class="text-indigo-300">master/admin123</code> · School <code class="text-indigo-300">SCH101/admin123</code> · Student <code class="text-indigo-300">9876543210/123456</code></p>
+       <p class="text-center text-[11px] text-slate-500 mt-6"><code class="text-indigo-300">Get a 5-Day Free Demo.WhatsApp us at: </code> <code class="text-indigo-300">+91-9097460096 (Only WhatsApp)</code> <code class="text-indigo-300"></code></p>
     </div>
   </main>
 </div>
@@ -1251,12 +1251,16 @@ body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background-colo
           </div>
           <div class="min-w-0 flex-1">
             <div id="stu-school-name" class="text-base sm:text-xl font-black text-[#201c4d] leading-tight truncate">School Name</div>
-            <div id="stu-school-contact" class="text-[11px] sm:text-xs text-slate-600 font-semibold truncate mt-0.5">Address &bull; Contact</div>
+            <div id="stu-school-contact" class="text-[11px] sm:text-xs text-slate-600 font-semibold truncate mt-0.5">Address &bull; Contact </div>
           </div>
+
+		   <button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-rose-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition shrink-0">
+        <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+      </button>
         </div>
-        <span class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full shrink-0"><i class="fa-solid fa-shield-check"></i>Verified Portal</span>
       </div>
     </div>
+	
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
       <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
         <button onclick="switchStudentTab('exams')" data-stutab="exams" class="stu-tab-btn px-4 py-1.5 rounded-lg text-xs font-bold transition">My Exams</button>
@@ -1264,10 +1268,6 @@ body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background-colo
         <button onclick="switchStudentTab('notices')" data-stutab="notices" class="stu-tab-btn px-4 py-1.5 rounded-lg text-xs font-bold transition">Notices</button>
         <button onclick="switchStudentTab('profile')" data-stutab="profile" class="stu-tab-btn px-4 py-1.5 rounded-lg text-xs font-bold transition">Password</button>
       </nav>
-      <span class="md:hidden text-xs font-extrabold text-[#201c4d]"><i class="fa-solid fa-user-graduate mr-1.5 text-[#3730a0]"></i>Student Portal</span>
-      <button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-rose-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition shrink-0">
-        <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
-      </button>
     </div>
 
   </header>
@@ -1278,7 +1278,8 @@ body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background-colo
         <div>
           <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-graduation-cap mr-1"></i>Student Dashboard</span>
           <h2 id="stu-hero-student-name" class="text-xl sm:text-2xl font-black tracking-tight mt-1.5 text-white">Welcome, Student</h2>
-          <p id="stu-hero-student-meta" class="text-xs text-indigo-100 font-semibold mt-0.5">Scheduled &amp; Live Assessments — Tests unlock strictly during their scheduled time window.</p>
+          <p id="stu-hero-student-meta" class="text-xs text-indigo-100 font-semibold mt-0.5">Scheduled &amp; Live Assessments </p>
+
         </div>
       </div>
       <div id="stu-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
@@ -1353,7 +1354,7 @@ body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background-colo
   <div class="flex-1 overflow-y-auto p-4 sm:p-6">
     <div class="max-w-3xl mx-auto space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-[11px] font-bold uppercase text-slate-400 mb-2">Question Navigator</div>
+        <div class="text-[11px] font-bold uppercase text-slate-200 mb-1">Question Navigator</div>
         <div id="runner-palette" class="flex flex-wrap gap-2"></div>
       </div>
       <div id="runner-question-card" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm"></div>
@@ -1379,7 +1380,7 @@ body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background-colo
     <span id="footer-comp-tagline" class="hidden md:inline text-indigo-200">Evaluation &amp; Testing Platform</span>
   </div>
   <div class="text-[10px] sm:text-[11px] text-indigo-100 font-medium text-left sm:text-right">
-    <span id="footer-comp-contact">Support: support@samprag-edutech.in &nbsp;|&nbsp; +91-98000-11223</span>
+    <span id="footer-comp-contact">Support: support@samprag-edutech.in &nbsp;|&nbsp; +91-9097460096</span>
     <span class="hidden sm:inline"> &nbsp;|&nbsp; © 2026 All Rights Reserved.</span>
   </div>
 </footer>
@@ -1396,7 +1397,7 @@ const COMPANY = {
   tagline: 'Evaluation & Testing Platform',
   highlight: 'Cloud Evaluation Suite',
   support: 'support@samprag-edutech.in',
-  phone: '+91-98000-11223',
+  phone: '+91-9097460096',
   logoDataUrl: ''
 };
 function getCompany() {
@@ -3760,7 +3761,7 @@ function submitExamRunner() {
   runnerState = null;
   showOnlyView('student-view');
   switchStudentTab('exams');
-  showToast(`Exam submitted! Score: ${score}/${total}. Result appears after admin publishes.`, 'success');
+  showToast('Exam submitted successfully! Result will appear after admin publishes.', 'success');
 }
 
 /* ============================================================
