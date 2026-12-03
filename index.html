@@ -137,13 +137,13 @@ body.login-screen-active .company-footer { display: none !important; }
 </div>
 
 <!-- ===================================================================== -->
-<!-- VIEW 1: LOGIN SCREEN (STRICT 100DVH ZERO-SCROLL + EXACT WAVES)         -->
+<!-- VIEW 1: LOGIN SCREEN (100% SHOWCASE MATCH — FULL VISIBLE BOOKS & LAPTOP) -->
 <!-- ===================================================================== -->
-<div id="login-view" class="h-[100dvh] flex flex-col justify-between relative overflow-hidden" style="background: linear-gradient(180deg, #0034ad 0%, #0a58d8 40%, #dbeafe 65%, #eff6ff 100%);">
+<div id="login-view" class="h-[100dvh] flex flex-col justify-between relative overflow-hidden" style="background: linear-gradient(180deg, #0034ad 0%, #0b58dc 38%, #7ec2ff 64%, #eff6ff 100%);">
   <!-- Compact Top Header -->
-  <header class="w-full max-w-5xl mx-auto px-4 pt-2.5 sm:pt-3.5 pb-1 flex items-center justify-between gap-2 relative z-10 shrink-0">
+  <header class="w-full max-w-5xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between gap-2 relative z-10 shrink-0">
     <div class="flex items-center gap-2.5 min-w-0">
-      <div id="login-company-logo-wrap" onclick="handleSecretLogoTap()" style="cursor:pointer;" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-white/90 flex items-center justify-center text-[#0a3ca8] shadow-md overflow-hidden shrink-0">
+      <div id="login-company-logo-wrap" onclick="handleSecretLogoTap()" style="cursor:pointer;" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-white/90 flex items-center justify-center text-[#0a3ca8] shadow-md overflow-hidden shrink-0">
         <i class="fa-solid fa-graduation-cap text-base sm:text-lg"></i>
       </div>
       <div class="min-w-0">
@@ -160,44 +160,11 @@ body.login-screen-active .company-footer { display: none !important; }
     </div>
   </header>
 
-  <!-- Center Stack: Red Circle 1 Illustration + Compact White Login Card -->
-  <main class="flex-1 flex flex-col items-center justify-center px-4 py-0 relative z-10 min-h-0">
-    <!-- Hero Illustration (Red Circle 1 Match) -->
-    <div class="w-full max-w-[330px] sm:max-w-[360px] flex justify-center items-end -mb-2 relative z-10 pointer-events-none shrink-0">
-      <svg viewBox="0 0 420 135" class="w-full h-20 sm:h-24 drop-shadow-lg">
-        <defs>
-          <linearGradient id="bookRed" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#ef4444"/></linearGradient>
-          <linearGradient id="bookBlue" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient>
-          <linearGradient id="bookAmber" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient>
-          <linearGradient id="capGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
-        </defs>
-        <g opacity="0.34" fill="none" stroke="#ffffff" stroke-width="2">
-          <path d="M235 130 V70 H274 V50 H308 V70 H328 V38 L365 18 L402 38 V130"/>
-          <rect x="356" y="92" width="18" height="38" rx="9"/>
-          <rect x="338" y="56" width="11" height="14" rx="2"/>
-          <rect x="381" y="56" width="11" height="14" rx="2"/>
-          <line x1="365" y1="18" x2="365" y2="5"/>
-          <polygon points="365,5 380,9 365,13" fill="#ffffff"/>
-        </g>
-        <path d="M40 122 C24 98, 24 76, 42 62 C54 84, 52 106, 40 122 Z" fill="#10b981"/>
-        <path d="M54 122 C48 100, 54 84, 66 74 C70 94, 64 112, 54 122 Z" fill="#059669"/>
-        <rect x="52" y="100" width="122" height="21" rx="6" fill="url(#bookAmber)"/>
-        <rect x="64" y="105" width="104" height="10" rx="3" fill="#fef3c7"/>
-        <rect x="58" y="77" width="116" height="21" rx="6" fill="url(#bookBlue)"/>
-        <rect x="70" y="82" width="98" height="10" rx="3" fill="#dbeafe"/>
-        <rect x="54" y="54" width="120" height="21" rx="6" fill="url(#bookRed)"/>
-        <rect x="66" y="59" width="102" height="10" rx="3" fill="#fee2e2"/>
-        <polygon points="114,14 174,34 114,52 54,34" fill="url(#capGrad)"/>
-        <path d="M84 39 L84 51 C84 57, 144 57, 144 51 L144 39 Z" fill="#1e293b"/>
-        <line x1="114" y1="34" x2="70" y2="41" stroke="#fbbf24" stroke-width="2.5"/>
-        <line x1="70" y1="41" x2="70" y2="62" stroke="#fbbf24" stroke-width="2.5"/>
-        <circle cx="70" cy="64" r="3.5" fill="#fbbf24"/>
-        <rect x="172" y="38" width="144" height="80" rx="9" fill="#0b286b" stroke="#bae6fd" stroke-width="2.5"/>
-        <rect x="180" y="46" width="128" height="64" rx="4" fill="#eff6ff"/>
-        <circle cx="244" cy="78" r="19" fill="#0ea5e9"/>
-        <path d="M234 78 L241 85 L255 70" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M156 119 L332 119 L320 129 L168 129 Z" fill="#1e3a8a"/>
-      </svg>
+  <!-- Center Stack: Full Unclipped Books+Cap+Laptop Illustration on Sky Hill + White Login Card -->
+  <main class="flex-1 flex flex-col items-center justify-evenly px-4 py-1 relative z-10 min-h-0">
+    <!-- Super Admin Uploadable Hero Banner Image -->
+    <div id="login-hero-banner-wrap" class="hidden w-full max-w-[380px] justify-center items-center mb-2 relative z-10 shrink-0">
+      <img id="login-hero-banner-img" src="" alt="Portal Banner" class="max-h-28 sm:max-h-32 w-auto object-contain rounded-2xl drop-shadow-lg" />
     </div>
 
     <!-- Compact White Student Login Card -->
@@ -235,12 +202,12 @@ body.login-screen-active .company-footer { display: none !important; }
     </div>
   </main>
 
-  <!-- Red Circle 2: Smooth Layered Bottom Blue Wave + Integrated Footer -->
+  <!-- Bottom Blue Wave + Integrated Footer -->
   <div class="relative shrink-0 z-10">
-    <svg viewBox="0 0 1440 80" preserveAspectRatio="none" class="w-full h-11 sm:h-14 block">
-      <path d="M0,25 C340,75 880,5 1440,42 L1440,80 L0,80 Z" fill="#3898ff" opacity="0.55"/>
-      <path d="M0,45 C420,10 960,72 1440,22 L1440,80 L0,80 Z" fill="#0a4fc7" opacity="0.85"/>
-      <path d="M0,60 C480,35 1020,78 1440,48 L1440,80 L0,80 Z" fill="#032166"/>
+    <svg viewBox="0 0 1440 70" preserveAspectRatio="none" class="w-full h-9 sm:h-11 block">
+      <path d="M0,20 C340,65 880,5 1440,38 L1440,70 L0,70 Z" fill="#3898ff" opacity="0.55"/>
+      <path d="M0,40 C420,10 960,65 1440,20 L1440,70 L0,70 Z" fill="#0a4fc7" opacity="0.85"/>
+      <path d="M0,55 C480,30 1020,70 1440,44 L1440,70 L0,70 Z" fill="#032166"/>
     </svg>
     <div class="bg-[#032166] text-blue-100 text-[10px] sm:text-[11px] px-4 py-1.5 flex flex-col sm:flex-row items-center justify-between gap-0.5 text-center">
       <span class="font-bold text-white">SamPrag EduTech &bull; Evaluation Platform</span>
@@ -614,6 +581,19 @@ body.login-screen-active .company-footer { display: none !important; }
             <input type="file" id="comp-logo-input" accept="image/png,image/jpeg,image/webp" onchange="handleCompanyLogoUpload(event)" class="hidden" />
           </label>
           <button type="button" onclick="removeCompanyLogo()" class="ml-1 px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 text-[11px] font-bold transition">Remove</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 p-3 rounded-xl bg-[#f4f8ff] border border-slate-200">
+        <div id="comp-hero-preview" class="w-20 h-14 rounded-xl bg-blue-100 text-[#0a3ca8] flex items-center justify-center overflow-hidden shrink-0 border border-blue-200">
+          <i class="fa-regular fa-image text-xl"></i>
+        </div>
+        <div class="flex-1 space-y-1.5">
+          <div class="text-[10px] font-bold text-slate-500">Main Screen Banner Image (Above Login Card)</div>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0a3ca8] hover:bg-[#042472] text-white text-[11px] font-bold cursor-pointer transition">
+            <i class="fa-solid fa-upload"></i><span>Upload Banner</span>
+            <input type="file" id="comp-hero-input" accept="image/png,image/jpeg,image/webp" onchange="handleCompanyHeroUpload(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="removeCompanyHero()" class="ml-1 px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 text-[11px] font-bold transition">Remove</button>
         </div>
       </div>
       <div>
@@ -1617,7 +1597,8 @@ const COMPANY = {
   highlight: 'Cloud Evaluation Suite',
   support: 'support@samprag-edutech.in',
   phone: '+91-9097460096',
-  logoDataUrl: ''
+  logoDataUrl: '',
+  heroImageUrl: ''
 };
 function getCompany() {
   if (appState && appState.companyProfile) return appState.companyProfile;
@@ -1783,6 +1764,7 @@ function applySchoolHeaderBranding() {
 
 
 let tempCompLogoDataUrl = '';
+let tempCompHeroDataUrl = '';
 
 function applyCompanyBranding() {
   const c = getCompany();
@@ -1807,17 +1789,34 @@ function applyCompanyBranding() {
   if (fName) fName.textContent = c.name || COMPANY.name;
   if (fTag) fTag.textContent = c.tagline || COMPANY.tagline;
   if (fContact) fContact.textContent = `Support: ${c.support || COMPANY.support}  |  ${c.phone || COMPANY.phone}`;
+
+  // Main Screen Hero Banner Image
+  const heroWrap = document.getElementById('login-hero-banner-wrap');
+  const heroImg = document.getElementById('login-hero-banner-img');
+  if (heroWrap && heroImg) {
+    if (c.heroImageUrl) {
+      heroImg.src = c.heroImageUrl;
+      heroWrap.classList.remove('hidden');
+      heroWrap.classList.add('flex');
+    } else {
+      heroImg.src = '';
+      heroWrap.classList.add('hidden');
+      heroWrap.classList.remove('flex');
+    }
+  }
 }
 
 function openCompanyBrandingModal() {
   const c = getCompany();
   tempCompLogoDataUrl = c.logoDataUrl || '';
+  tempCompHeroDataUrl = c.heroImageUrl || '';
   document.getElementById('comp-name').value = c.name || '';
   document.getElementById('comp-tagline').value = c.tagline || '';
   document.getElementById('comp-highlight').value = c.highlight || '';
   document.getElementById('comp-support').value = c.support || '';
   document.getElementById('comp-phone').value = c.phone || '';
   updateCompLogoPreview();
+  updateCompHeroPreview();
   const modal = document.getElementById('company-branding-modal');
   modal.classList.remove('hidden'); modal.classList.add('flex');
 }
@@ -1846,6 +1845,7 @@ function handleCompanyLogoUpload(event) {
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
       tempCompLogoDataUrl = canvas.toDataURL('image/png', 0.9);
       updateCompLogoPreview();
+  updateCompHeroPreview();
       showToast('Company logo ready! Save par click karein.', 'info');
     };
     img.src = e.target.result;
@@ -1854,9 +1854,47 @@ function handleCompanyLogoUpload(event) {
   event.target.value = '';
 }
 
+
+function updateCompHeroPreview() {
+  const prev = document.getElementById('comp-hero-preview');
+  if (!prev) return;
+  prev.innerHTML = tempCompHeroDataUrl
+    ? `<img src="${tempCompHeroDataUrl}" alt="Banner" class="w-full h-full object-contain" />`
+    : `<i class="fa-regular fa-image text-xl"></i>`;
+}
+
+function handleCompanyHeroUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 520;
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      tempCompHeroDataUrl = canvas.toDataURL('image/png', 0.9);
+      updateCompHeroPreview();
+      showToast('Main screen banner ready! Save par click karein.', 'info');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function removeCompanyHero() {
+  tempCompHeroDataUrl = '';
+  updateCompHeroPreview();
+}
+
 function removeCompanyLogo() {
   tempCompLogoDataUrl = '';
   updateCompLogoPreview();
+  updateCompHeroPreview();
 }
 
 document.getElementById('company-branding-form').addEventListener('submit', (e) => {
@@ -1867,7 +1905,8 @@ document.getElementById('company-branding-form').addEventListener('submit', (e) 
     highlight: document.getElementById('comp-highlight').value.trim() || COMPANY.highlight,
     support: document.getElementById('comp-support').value.trim() || COMPANY.support,
     phone: document.getElementById('comp-phone').value.trim() || COMPANY.phone,
-    logoDataUrl: tempCompLogoDataUrl
+    logoDataUrl: tempCompLogoDataUrl,
+    heroImageUrl: tempCompHeroDataUrl
   };
   saveState();
   applyCompanyBranding();
@@ -2079,6 +2118,7 @@ function refreshActiveViewAfterSync() {
     if (freshStu) session.user = freshStu;
     if (freshSch) session.school = freshSch;
     applySchoolHeaderBranding();
+    renderStudentPhoto();
     renderStudentExams();
     if (!document.getElementById('stu-sec-scorecards').classList.contains('hidden')) renderStudentScorecards();
     if (!document.getElementById('stu-sec-notices').classList.contains('hidden')) renderStudentNotices();
@@ -3829,6 +3869,49 @@ function renderAdminResults() {
 /* ============================================================
    STUDENT PORTAL
 ============================================================ */
+
+function renderStudentPhoto() {
+  if (!session.user) return;
+  const wrap = document.getElementById('stu-dash-photo-wrap');
+  if (!wrap) return;
+  if (session.user.photoDataUrl) {
+    wrap.innerHTML = `<img src="${session.user.photoDataUrl}" alt="Student Photo" class="w-full h-full object-cover" />`;
+  } else {
+    const initials = (session.user.name || 'S').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+    wrap.innerHTML = `<span>${initials}</span>`;
+  }
+}
+
+function handleStudentPhotoUpload(event) {
+  const file = event.target.files[0];
+  if (!file || !session.user) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxDim = 200;
+      let w = img.width, h = img.height;
+      if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+      else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const stu = appState.students.find(s => s.id === session.user.id);
+      if (stu) {
+        stu.photoDataUrl = dataUrl;
+        session.user.photoDataUrl = dataUrl;
+        saveState();
+        renderStudentPhoto();
+        showToast('Student photo updated!', 'success');
+      }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
 function initStudentPortal() {
   showOnlyView('student-view');
   const stu = session.user;
@@ -3843,6 +3926,7 @@ function initStudentPortal() {
   if (heroName) heroName.textContent = stu.name;
   if (heroMeta) heroMeta.textContent = `Class : ${stu.classNum}-${stu.sec}  |  Roll No : ${stu.roll}`;
   applySchoolHeaderBranding();
+  renderStudentPhoto();
   switchStudentTab('exams');
   startStudentClock();
 }
