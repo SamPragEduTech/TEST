@@ -280,6 +280,13 @@ body.login-screen-active .company-footer { display: none !important; }
         </button>
       </nav>
       <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="exportFullBackupJson()" title="Download Full Backup (JSON)" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-download text-sky-300"></i><span class="hidden sm:inline">Backup</span>
+        </button>
+        <label title="Restore Backup (.json)" class="cursor-pointer px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-upload text-amber-300"></i><span class="hidden sm:inline">Restore</span>
+          <input type="file" id="restore-backup-input" accept=".json" onchange="handleRestoreBackupJson(event)" class="hidden" />
+        </label>
         <button onclick="openCompanyBrandingModal()" title="Company Branding" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
           <i class="fa-solid fa-building text-emerald-300"></i><span>Branding</span>
         </button>
@@ -412,6 +419,18 @@ body.login-screen-active .company-footer { display: none !important; }
                 <select id="u-ch-subsubject" class="w-full px-2.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 text-xs font-semibold"></select>
               </div>
               <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-1">Publication / Book *</label>
+                <select id="u-ch-publication" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+                  <option value="NCERT">NCERT / SCERT</option>
+                  <option value="Bharti Bhawan">Bharti Bhawan</option>
+                  <option value="Student Friends">Student Friends</option>
+                  <option value="K.C. Sinha">K.C. Sinha</option>
+                  <option value="ABC">ABC Publication</option>
+                  <option value="Alok">Alok Prakashan</option>
+                  <option value="Other">Other / Custom</option>
+                </select>
+              </div>
+              <div>
                 <label class="block text-[10px] font-bold text-slate-700 mb-1">Universal Chapter Name *</label>
                 <input type="text" id="u-ch-name" required placeholder="e.g. Force & Laws of Motion" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#124bc9] outline-none" />
               </div>
@@ -491,7 +510,7 @@ body.login-screen-active .company-footer { display: none !important; }
               <span id="u-acc-count-badge" class="text-[10px] font-bold bg-indigo-100 text-[#072a7d] px-2.5 py-0.5 rounded-full">0 Grants</span>
             </div>
             <p class="text-xs text-slate-500 mb-3">Sirf unhi schools ko Universal Questions dikhenge jinhe aap yahan Class aur Subject wise access denge.</p>
-            <form id="u-access-grant-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mb-4">
+            <form id="u-access-grant-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 mb-4">
               <select id="u-acc-school" required class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
                 <option value="">— Select School —</option>
               </select>
@@ -504,6 +523,15 @@ body.login-screen-active .company-footer { display: none !important; }
                 <option value="Social Science">Social Science</option><option value="English">English</option>
                 <option value="Hindi">Hindi</option><option value="Computer Science">Computer Science</option>
               </select>
+              <select id="u-acc-publication" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+                <option value="ALL">All Publications</option>
+                <option value="NCERT">NCERT / SCERT</option>
+                <option value="Bharti Bhawan">Bharti Bhawan</option>
+                <option value="Student Friends">Student Friends</option>
+                <option value="K.C. Sinha">K.C. Sinha</option>
+                <option value="ABC">ABC Publication</option>
+                <option value="Alok">Alok Prakashan</option>
+              </select>
               <button type="submit" class="py-2 px-3 rounded-xl theme-btn text-xs font-bold"><i class="fa-solid fa-shield-check mr-1"></i>Grant Access</button>
             </form>
             <div id="u-access-list" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-1"></div>
@@ -515,7 +543,7 @@ body.login-screen-active .company-footer { display: none !important; }
                 <h3 class="text-base font-extrabold text-slate-900">Universal Question Bank Repository</h3>
                 <p id="u-qb-count-label" class="text-xs text-slate-500">All universal questions</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <select id="u-qb-filter-class" onchange="renderUniversalQuestions()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
                   <option value="ALL">All Classes</option>
                 </select>
@@ -524,6 +552,15 @@ body.login-screen-active .company-footer { display: none !important; }
                   <option value="Mathematics">Mathematics</option><option value="Science">Science</option>
                   <option value="Social Science">Social Science</option><option value="English">English</option>
                   <option value="Hindi">Hindi</option><option value="Computer Science">Computer Science</option>
+                </select>
+                <select id="u-qb-filter-publication" onchange="renderUniversalQuestions()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+                  <option value="ALL">All Publications</option>
+                  <option value="NCERT">NCERT / SCERT</option>
+                  <option value="Bharti Bhawan">Bharti Bhawan</option>
+                  <option value="Student Friends">Student Friends</option>
+                  <option value="K.C. Sinha">K.C. Sinha</option>
+                  <option value="ABC">ABC Publication</option>
+                  <option value="Alok">Alok Prakashan</option>
                 </select>
               </div>
             </div>
@@ -922,6 +959,18 @@ body.login-screen-active .company-footer { display: none !important; }
                 <select id="ch-subsubject" class="w-full px-2.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 text-xs font-semibold"></select>
               </div>
               <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-1">Publication / Book</label>
+                <select id="ch-publication" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+                  <option value="NCERT">NCERT / SCERT</option>
+                  <option value="Bharti Bhawan">Bharti Bhawan</option>
+                  <option value="Student Friends">Student Friends</option>
+                  <option value="K.C. Sinha">K.C. Sinha</option>
+                  <option value="ABC">ABC Publication</option>
+                  <option value="Alok">Alok Prakashan</option>
+                  <option value="Other">Other / Custom</option>
+                </select>
+              </div>
+              <div>
                 <label class="block text-[10px] font-bold text-slate-700 mb-1">Chapter Name *</label>
                 <input type="text" id="ch-name" required placeholder="e.g. Light Reflection & Refraction" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#124bc9] outline-none" />
               </div>
@@ -1116,6 +1165,15 @@ body.login-screen-active .company-footer { display: none !important; }
                   <option value="Mathematics">Mathematics</option><option value="Science">Science</option>
                   <option value="Social Science">Social Science</option><option value="English">English</option>
                   <option value="Hindi">Hindi</option><option value="Computer Science">Computer Science</option>
+                </select>
+                <select id="qb-filter-publication" onchange="renderQuestionBank()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+                  <option value="ALL">All Publications</option>
+                  <option value="NCERT">NCERT / SCERT</option>
+                  <option value="Bharti Bhawan">Bharti Bhawan</option>
+                  <option value="Student Friends">Student Friends</option>
+                  <option value="K.C. Sinha">K.C. Sinha</option>
+                  <option value="ABC">ABC Publication</option>
+                  <option value="Alok">Alok Prakashan</option>
                 </select>
               </div>
             </div>
@@ -1924,16 +1982,71 @@ document.getElementById('school-branding-form').addEventListener('submit', (e) =
 });
 
 
+const IDB_NAME = 'SamPragEduTechDB';
+const IDB_STORE = 'stateStore';
+const IDB_KEY = 'appState';
+const SHARD_MAX_BYTES = 350000; // ~350 KB per Firestore doc (safely under 1 MiB limit)
+const LEGACY_DOCS = ['schools', 'chapters', 'questions', 'tests', 'students', 'submissions', 'notices'];
+const PENDING_SYNC_KEY = 'samprag_pending_cloud_sync';
+
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') { reject(new Error('No IndexedDB')); return; }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const idb = req.result;
+      if (!idb.objectStoreNames.contains(IDB_STORE)) idb.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGetState() {
+  try {
+    const idb = await idbOpen();
+    return await new Promise((resolve) => {
+      const tx = idb.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) { return null; }
+}
+
+async function idbSetState(stateObj) {
+  try {
+    const idb = await idbOpen();
+    await new Promise((resolve, reject) => {
+      const tx = idb.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(stateObj, IDB_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) {}
+}
+
+function normalizeStateShape(parsed) {
+  if (!parsed || typeof parsed !== 'object') return getDefaultState();
+  if (!Array.isArray(parsed.schools)) parsed.schools = [];
+  if (!Array.isArray(parsed.chapters)) parsed.chapters = [];
+  if (!Array.isArray(parsed.questions)) parsed.questions = [];
+  if (!Array.isArray(parsed.tests)) parsed.tests = [];
+  if (!Array.isArray(parsed.students)) parsed.students = [];
+  if (!Array.isArray(parsed.submissions)) parsed.submissions = [];
+  if (!Array.isArray(parsed.notices)) parsed.notices = [];
+  if (!parsed.companyProfile) parsed.companyProfile = { ...COMPANY };
+  if (parsed.companyProfile.heroImageUrl) delete parsed.companyProfile.heroImageUrl;
+  if (!Array.isArray(parsed.universalAccess)) parsed.universalAccess = [];
+  if (!parsed.masterCreds) parsed.masterCreds = getDefaultState().masterCreds;
+  return parsed;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) { const def = getDefaultState(); localStorage.setItem(STORAGE_KEY, JSON.stringify(def)); return def; }
-    const parsed = JSON.parse(raw);
-    if (!parsed.chapters) parsed.chapters = [];
-    if (!parsed.companyProfile) parsed.companyProfile = { ...COMPANY };
-    if (parsed.companyProfile.heroImageUrl) delete parsed.companyProfile.heroImageUrl;
-    if (!Array.isArray(parsed.universalAccess)) parsed.universalAccess = [];
-    return parsed;
+    if (!raw) return getDefaultState();
+    return normalizeStateShape(JSON.parse(raw));
   } catch (e) { return getDefaultState(); }
 }
 
@@ -1986,7 +2099,11 @@ const firebaseConfig = {
 let db = null;
 let cloudSyncEnabled = false;
 let cloudWriteTimer = null;
+let cloudRetryTimer = null;
 let lastLocalWriteAt = 0;
+let lastShardHashes = {};
+let lastKnownCloudShardIds = new Set();
+let isCloudSaving = false;
 
 try {
   if (typeof firebase !== 'undefined') {
@@ -1998,32 +2115,331 @@ try {
   console.warn('Firebase init fallback to local:', err);
 }
 
-function saveStateToCloud() {
-  if (!db || !cloudSyncEnabled) return;
-  lastLocalWriteAt = Date.now();
-  const col = db.collection('samprag_cloud');
-  const batch = db.batch();
-  batch.set(col.doc('meta'), {
-    masterCreds: appState.masterCreds,
-    companyProfile: appState.companyProfile || COMPANY,
-    universalAccess: appState.universalAccess || [],
-    updatedAt: Date.now()
-  });
-  batch.set(col.doc('schools'), { items: appState.schools || [] });
-  batch.set(col.doc('chapters'), { items: appState.chapters || [] });
-  batch.set(col.doc('questions'), { items: appState.questions || [] });
-  batch.set(col.doc('tests'), { items: appState.tests || [] });
-  batch.set(col.doc('students'), { items: appState.students || [] });
-  batch.set(col.doc('submissions'), { items: appState.submissions || [] });
-  batch.set(col.doc('notices'), { items: appState.notices || [] });
-  batch.commit().catch(err => console.warn('Cloud sync write error:', err));
+function fastStrHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + '_' + str.length;
 }
 
+function sanitizeDocKey(val) {
+  return String(val || 'general').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32) || 'general';
+}
+
+function chunkBucketItems(prefix, items) {
+  const out = {};
+  if (!items || !items.length) return out;
+  let chunk = [];
+  let chunkBytes = 32;
+  let idx = 0;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const itemStr = JSON.stringify(item);
+    const itemBytes = itemStr.length + 2;
+    if (chunk.length > 0 && (chunkBytes + itemBytes > SHARD_MAX_BYTES)) {
+      out[`${prefix}_${idx}`] = chunk;
+      idx++;
+      chunk = [];
+      chunkBytes = 32;
+    }
+    chunk.push(item);
+    chunkBytes += itemBytes;
+  }
+  if (chunk.length > 0) {
+    out[`${prefix}_${idx}`] = chunk;
+  }
+  return out;
+}
+
+function buildCloudShards(state) {
+  const shards = {}; // docId -> { kind, items }
+
+  // 1. Questions: bucket by classNum (e.g. questions_c10_0, questions_c10_1)
+  const qBuckets = {};
+  (state.questions || []).forEach(q => {
+    const k = 'questions_c' + sanitizeDocKey(q.classNum || '0');
+    if (!qBuckets[k]) qBuckets[k] = [];
+    qBuckets[k].push(q);
+  });
+  Object.entries(qBuckets).forEach(([prefix, arr]) => {
+    Object.entries(chunkBucketItems(prefix, arr)).forEach(([docId, items]) => {
+      shards[docId] = { kind: 'questions', items };
+    });
+  });
+
+  // 2. Students: bucket by schoolId (e.g. students_sch_1_0)
+  const sBuckets = {};
+  (state.students || []).forEach(st => {
+    const k = 'students_' + sanitizeDocKey(st.schoolId || 'default');
+    if (!sBuckets[k]) sBuckets[k] = [];
+    sBuckets[k].push(st);
+  });
+  Object.entries(sBuckets).forEach(([prefix, arr]) => {
+    Object.entries(chunkBucketItems(prefix, arr)).forEach(([docId, items]) => {
+      shards[docId] = { kind: 'students', items };
+    });
+  });
+
+  // 3. Submissions: bucket by schoolId + YYYY_MM (e.g. submissions_sch_1_2026_12_0)
+  const subBuckets = {};
+  (state.submissions || []).forEach(sub => {
+    const ym = String(sub.examDate || 'unknown').slice(0, 7).replace(/[^0-9]/g, '_') || 'unknown';
+    const k = 'submissions_' + sanitizeDocKey(sub.schoolId || 'default') + '_' + ym;
+    if (!subBuckets[k]) subBuckets[k] = [];
+    subBuckets[k].push(sub);
+  });
+  Object.entries(subBuckets).forEach(([prefix, arr]) => {
+    Object.entries(chunkBucketItems(prefix, arr)).forEach(([docId, items]) => {
+      shards[docId] = { kind: 'submissions', items };
+    });
+  });
+
+  // 4. Chapters, Tests, Notices, Schools: auto-chunked at 350 KB
+  ['schools', 'chapters', 'tests', 'notices'].forEach(kind => {
+    const arr = state[kind] || [];
+    Object.entries(chunkBucketItems(kind, arr)).forEach(([docId, items]) => {
+      shards[docId] = { kind, items };
+    });
+  });
+
+  return shards;
+}
+
+function updateCloudBadge(status) {
+  const badge = document.getElementById('cloud-sync-badge');
+  if (!badge) return;
+  if (status === 'active') {
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Cloud is Active';
+  } else if (status === 'syncing') {
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> Syncing...';
+  } else if (status === 'pending') {
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Pending Sync';
+  } else {
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Mode';
+  }
+}
+
+async function saveStateToCloud() {
+  if (!db || !cloudSyncEnabled) return;
+  if (isCloudSaving) {
+    try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
+    return;
+  }
+  isCloudSaving = true;
+  lastLocalWriteAt = Date.now();
+  updateCloudBadge('syncing');
+
+  try {
+    const col = db.collection('samprag_cloud');
+    const shards = buildCloudShards(appState);
+    const activeShardIds = Object.keys(shards);
+    const ops = [];
+
+    // Write only changed shards (saves 95%+ Firebase writes)
+    activeShardIds.forEach(docId => {
+      const payload = { kind: shards[docId].kind, items: shards[docId].items, updatedAt: Date.now() };
+      const h = fastStrHash(JSON.stringify(shards[docId].items));
+      if (lastShardHashes[docId] !== h) {
+        ops.push({ type: 'set', ref: col.doc(docId), data: payload, docId, hash: h });
+      }
+    });
+
+    // Delete stale shards no longer in activeShardIds
+    lastKnownCloudShardIds.forEach(oldId => {
+      if (!shards[oldId]) {
+        ops.push({ type: 'delete', ref: col.doc(oldId), docId: oldId });
+      }
+    });
+
+    // Always update meta with shard manifest
+    const metaPayload = {
+      masterCreds: appState.masterCreds,
+      companyProfile: appState.companyProfile || COMPANY,
+      universalAccess: appState.universalAccess || [],
+      shardVersion: 2,
+      shardIds: activeShardIds,
+      updatedAt: Date.now()
+    };
+    ops.push({ type: 'set', ref: col.doc('meta'), data: metaPayload, docId: 'meta' });
+
+    // Commit in batches of up to 400 ops (Firestore limit is 500)
+    for (let i = 0; i < ops.length; i += 400) {
+      const batch = db.batch();
+      const slice = ops.slice(i, i + 400);
+      slice.forEach(op => {
+        if (op.type === 'set') batch.set(op.ref, op.data);
+        else batch.delete(op.ref);
+      });
+      await batch.commit();
+      slice.forEach(op => {
+        if (op.type === 'set' && op.hash) lastShardHashes[op.docId] = op.hash;
+        if (op.type === 'delete') delete lastShardHashes[op.docId];
+      });
+    }
+
+    lastKnownCloudShardIds = new Set(activeShardIds);
+    try { localStorage.removeItem(PENDING_SYNC_KEY); } catch (e) {}
+    if (cloudRetryTimer) { clearTimeout(cloudRetryTimer); cloudRetryTimer = null; }
+    updateCloudBadge('active');
+  } catch (err) {
+    console.warn('Cloud sync write error (queued for retry):', err);
+    try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
+    updateCloudBadge('pending');
+    if (!cloudRetryTimer) {
+      cloudRetryTimer = setTimeout(() => {
+        cloudRetryTimer = null;
+        if (navigator.onLine !== false) saveStateToCloud();
+      }, 5000);
+    }
+  } finally {
+    isCloudSaving = false;
+  }
+}
+
+window.addEventListener('online', () => {
+  try {
+    if (localStorage.getItem(PENDING_SYNC_KEY) === '1') saveStateToCloud();
+  } catch (e) {}
+});
+
 function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
-  catch (e) { showToast('Storage quota warning.', 'error'); }
+  idbSetState(appState);
+  try {
+    const serialized = JSON.stringify(appState);
+    if (serialized.length < 3600000) {
+      localStorage.setItem(STORAGE_KEY, serialized);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch (e) {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+  }
+  try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
   if (cloudWriteTimer) clearTimeout(cloudWriteTimer);
   cloudWriteTimer = setTimeout(saveStateToCloud, 250);
+}
+
+function exportFullBackupJson() {
+  try {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      portal: 'SamPrag EduTech',
+      version: 2,
+      counts: {
+        schools: (appState.schools || []).length,
+        chapters: (appState.chapters || []).length,
+        questions: (appState.questions || []).length,
+        tests: (appState.tests || []).length,
+        students: (appState.students || []).length,
+        submissions: (appState.submissions || []).length,
+        notices: (appState.notices || []).length
+      },
+      data: appState
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SamPrag_Backup_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Full database backup downloaded!', 'success');
+  } catch (e) {
+    showToast('Backup export failed.', 'error');
+  }
+}
+
+function handleRestoreBackupJson(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const dataObj = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+      if (!dataObj || (!Array.isArray(dataObj.schools) && !Array.isArray(dataObj.questions))) {
+        showToast('Invalid SamPrag backup JSON file.', 'error');
+        event.target.value = '';
+        return;
+      }
+      const qCnt = (dataObj.questions || []).length;
+      const sCnt = (dataObj.schools || []).length;
+      const stCnt = (dataObj.students || []).length;
+      openConfirm(
+        'Restore Full Backup?',
+        `Is backup mein ${sCnt} School(s), ${stCnt} Student(s), aur ${qCnt} Question(s) hain. Restore karne par maujooda data replace ho jayega.`,
+        () => {
+          appState = normalizeStateShape(dataObj);
+          lastShardHashes = {};
+          saveState();
+          refreshActiveViewAfterSync();
+          showToast('Full backup restored & syncing to cloud!', 'success');
+        }
+      );
+    } catch (err) {
+      showToast('Could not read JSON backup file.', 'error');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parseSpreadsheetFile(file, onRows, onError) {
+  const isCsv = /\.(csv|txt)$/i.test(file.name || '');
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      let wb;
+      if (isCsv) {
+        let text = String(e.target.result || '');
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        wb = XLSX.read(text, { type: 'string', codepage: 65001 });
+      } else {
+        const data = new Uint8Array(e.target.result);
+        wb = XLSX.read(data, { type: 'array', codepage: 65001 });
+      }
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+      onRows(rows);
+    } catch (err) {
+      if (onError) onError(err);
+    }
+  };
+  if (isCsv) reader.readAsText(file, 'UTF-8');
+  else reader.readAsArrayBuffer(file);
+}
+
+function getRowField(row, keys) {
+  if (!row) return '';
+  for (let i = 0; i < keys.length; i++) {
+    const val = row[keys[i]];
+    if (val !== undefined && val !== null && String(val).trim() !== '') {
+      return String(val).trim();
+    }
+  }
+  const lowerMap = {};
+  Object.keys(row).forEach(k => { lowerMap[k.trim().toLowerCase()] = row[k]; });
+  for (let i = 0; i < keys.length; i++) {
+    const val = lowerMap[keys[i].toLowerCase()];
+    if (val !== undefined && val !== null && String(val).trim() !== '') {
+      return String(val).trim();
+    }
+  }
+  return '';
+}
+
+function parseAnswerKey(raw) {
+  const s = String(raw || '').trim().toUpperCase();
+  if (['A', 'B', 'C', 'D'].includes(s)) return s;
+  if (s === '1' || s === 'OPTION A' || s === 'OPTIONA' || s === 'अ') return 'A';
+  if (s === '2' || s === 'OPTION B' || s === 'OPTIONB' || s === 'ब') return 'B';
+  if (s === '3' || s === 'OPTION C' || s === 'OPTIONC' || s === 'स') return 'C';
+  if (s === '4' || s === 'OPTION D' || s === 'OPTIOND' || s === 'द') return 'D';
+  const m = s.match(/\b([ABCD])\b/);
+  return m ? m[1] : '';
 }
 
 function refreshActiveViewAfterSync() {
@@ -2063,47 +2479,106 @@ function refreshActiveViewAfterSync() {
   }
 }
 
+function inferShardKind(docId, data) {
+  if (data && data.kind) return data.kind;
+  for (let i = 0; i < LEGACY_DOCS.length; i++) {
+    const k = LEGACY_DOCS[i];
+    if (docId === k || docId.startsWith(k + '_')) return k;
+  }
+  return null;
+}
+
 async function initFirebaseSync() {
-  const badge = document.getElementById('cloud-sync-badge');
+  // 1. Load fast IndexedDB cache first (supports 100+ MB for 20,000+ questions)
+  const cached = await idbGetState();
+  if (cached && typeof cached === 'object') {
+    appState = normalizeStateShape(cached);
+    if (!session.role) restorePersistedSession();
+    else refreshActiveViewAfterSync();
+  }
+
   if (!db || !cloudSyncEnabled) {
-    if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Mode';
+    updateCloudBadge('local');
     return;
   }
+
   const col = db.collection('samprag_cloud');
   try {
     const metaSnap = await col.doc('meta').get();
     if (!metaSnap.exists) {
-      // First-time cloud seed from current appState
-      saveStateToCloud();
+      await saveStateToCloud();
+    } else if (localStorage.getItem(PENDING_SYNC_KEY) === '1') {
+      await saveStateToCloud();
     }
+
     col.onSnapshot(snapshot => {
-      // Skip immediate echo from our own local write
-      if (Date.now() - lastLocalWriteAt < 800) return;
-      let updated = false;
+      if (Date.now() - lastLocalWriteAt < 900) return;
+      let hasMeta = false;
+      let needsMigration = false;
+      const collected = {
+        schools: [], chapters: [], questions: [],
+        tests: [], students: [], submissions: [], notices: []
+      };
+      const seenKinds = new Set();
+      const newShardIds = new Set();
+      const newHashes = {};
+
       snapshot.forEach(doc => {
         const data = doc.data() || {};
         if (doc.id === 'meta') {
+          hasMeta = true;
           if (data.masterCreds) appState.masterCreds = data.masterCreds;
           if (data.companyProfile) { delete data.companyProfile.heroImageUrl; appState.companyProfile = data.companyProfile; }
           if (Array.isArray(data.universalAccess)) appState.universalAccess = data.universalAccess;
-          updated = true;
+          if (data.shardVersion !== 2) needsMigration = true;
         } else if (Array.isArray(data.items)) {
-          appState[doc.id] = data.items;
-          updated = true;
+          const kind = inferShardKind(doc.id, data);
+          if (kind && collected[kind]) {
+            collected[kind].push(...data.items);
+            seenKinds.add(kind);
+            if (LEGACY_DOCS.includes(doc.id)) {
+              needsMigration = true;
+            } else {
+              newShardIds.add(doc.id);
+              newHashes[doc.id] = fastStrHash(JSON.stringify(data.items));
+            }
+          }
         }
       });
-      if (updated) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+
+      if (hasMeta || seenKinds.size > 0) {
+        LEGACY_DOCS.forEach(kind => {
+          if (seenKinds.has(kind)) appState[kind] = collected[kind];
+        });
+        lastKnownCloudShardIds = newShardIds;
+        lastShardHashes = newHashes;
+        idbSetState(appState);
+        try {
+          const s = JSON.stringify(appState);
+          if (s.length < 3600000) localStorage.setItem(STORAGE_KEY, s);
+        } catch (e) {}
+        updateCloudBadge('active');
         if (!session.role) restorePersistedSession();
         else refreshActiveViewAfterSync();
+
+        // Auto-migrate legacy unsharded docs into sharded docs cleanly
+        if (needsMigration) {
+          saveStateToCloud().then(async () => {
+            try {
+              const delBatch = db.batch();
+              LEGACY_DOCS.forEach(lid => delBatch.delete(col.doc(lid)));
+              await delBatch.commit();
+            } catch (e) {}
+          });
+        }
       }
     }, err => {
       console.warn('Firestore listener error:', err);
-      if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline Mode';
+      updateCloudBadge('local');
     });
   } catch (err) {
     console.warn('Firebase sync init error:', err);
-    if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Mode';
+    updateCloudBadge('local');
   }
 }
 
@@ -2348,12 +2823,14 @@ function switchMasterTab(tab) {
 }
 
 
-function hasUniversalAccess(schoolId, classNum, subject) {
+function hasUniversalAccess(schoolId, classNum, subject, publication) {
   const grants = appState.universalAccess || [];
+  const pub = String(publication || 'NCERT').toLowerCase();
   return grants.some(g =>
     g.schoolId === schoolId &&
     (g.classNum === 'ALL' || String(g.classNum) === String(classNum)) &&
-    (g.subject === 'ALL' || g.subject.toLowerCase() === String(subject || '').toLowerCase())
+    (g.subject === 'ALL' || g.subject.toLowerCase() === String(subject || '').toLowerCase()) &&
+    (!g.publication || g.publication === 'ALL' || g.publication.toLowerCase() === pub)
   );
 }
 
@@ -2379,9 +2856,10 @@ function renderUniversalAccessPanel() {
     const schLabel = sch ? `${sch.name} (${sch.code})` : g.schoolId;
     const clsLabel = g.classNum === 'ALL' ? 'All Classes' : `Class ${g.classNum}`;
     const subLabel = g.subject === 'ALL' ? 'All Subjects' : g.subject;
+    const pubLabel = (!g.publication || g.publication === 'ALL') ? 'All Pubs' : g.publication;
     return `
       <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-[#072a7d]">
-        <span><i class="fa-solid fa-school text-[#124bc9] mr-1"></i>${schLabel} &bull; ${clsLabel} &bull; ${subLabel}</span>
+        <span><i class="fa-solid fa-school text-[#124bc9] mr-1"></i>${schLabel} &bull; ${clsLabel} &bull; ${subLabel} &bull; ${pubLabel}</span>
         <button type="button" onclick="revokeUniversalAccess('${g.id}')" title="Revoke Access" class="text-rose-600 hover:text-rose-800"><i class="fa-solid fa-circle-xmark"></i></button>
       </span>`;
   }).join('');
@@ -2392,11 +2870,12 @@ document.getElementById('u-access-grant-form').addEventListener('submit', (e) =>
   const schoolId = document.getElementById('u-acc-school').value;
   const classNum = document.getElementById('u-acc-class').value;
   const subject = document.getElementById('u-acc-subject').value;
+  const publication = document.getElementById('u-acc-publication')?.value || 'ALL';
   if (!schoolId) { showToast('Pehle School select karein.', 'error'); return; }
   if (!Array.isArray(appState.universalAccess)) appState.universalAccess = [];
-  const dup = appState.universalAccess.some(g => g.schoolId === schoolId && g.classNum === classNum && g.subject === subject);
+  const dup = appState.universalAccess.some(g => g.schoolId === schoolId && g.classNum === classNum && g.subject === subject && (g.publication || 'ALL') === publication);
   if (dup) { showToast('Ye access pehle se granted hai.', 'warning'); return; }
-  appState.universalAccess.push({ id: 'ua_' + Date.now(), schoolId, classNum, subject });
+  appState.universalAccess.push({ id: 'ua_' + Date.now(), schoolId, classNum, subject, publication });
   saveState();
   renderUniversalAccessPanel();
   showToast('Universal access granted!', 'success');
@@ -2420,8 +2899,13 @@ function renderUniversalChapters() {
     container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No universal chapters yet.</p>`;
     return;
   }
+  const uQCountMap = {};
+  for (let i = 0; i < uQuestions.length; i++) {
+    const cid = uQuestions[i].chapterId;
+    uQCountMap[cid] = (uQCountMap[cid] || 0) + 1;
+  }
   container.innerHTML = chapters.map(c => {
-    const qCount = uQuestions.filter(q => q.chapterId === c.id).length;
+    const qCount = uQCountMap[c.id] || 0;
     const sel = selectedUniversalChapter === c.id;
     return `
       <div class="p-3 rounded-xl border ${sel ? 'border-[#124bc9] bg-indigo-50/70' : 'border-slate-200 bg-[#f4f8ff]/60'} transition">
@@ -2430,6 +2914,8 @@ function renderUniversalChapters() {
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-indigo-100 text-[#072a7d]">Class ${c.classNum}</span>
               <span class="text-[10px] font-bold text-slate-600">${c.subject}${c.subSubject?'/'+c.subSubject:''}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">${c.publication || 'NCERT'}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">${c.publication || 'NCERT'}</span>
               <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.hidden ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${c.hidden ? 'HIDDEN' : 'VISIBLE'}</span>
             </div>
             <div class="text-xs font-extrabold text-slate-900 mt-1">${c.name} <span class="text-slate-500 font-semibold">(${qCount} Qs)</span></div>
@@ -2491,11 +2977,12 @@ document.getElementById('u-chapter-create-form').addEventListener('submit', (e) 
   const classNum = document.getElementById('u-ch-class').value;
   const subject = document.getElementById('u-ch-subject').value;
   const subSubject = document.getElementById('u-ch-subsubject').value || '';
+  const publication = document.getElementById('u-ch-publication')?.value || 'NCERT';
   const name = document.getElementById('u-ch-name').value.trim();
   if (!name) return;
-  const dup = appState.chapters.some(c => c.schoolId === 'UNIVERSAL' && c.classNum === classNum && c.subject === subject && (c.subSubject||'') === subSubject && c.name.toLowerCase() === name.toLowerCase());
+  const dup = appState.chapters.some(c => c.schoolId === 'UNIVERSAL' && c.classNum === classNum && c.subject === subject && (c.subSubject||'') === subSubject && (c.publication||'NCERT') === publication && c.name.toLowerCase() === name.toLowerCase());
   if (dup) { showToast('Universal chapter already exists.', 'warning'); return; }
-  appState.chapters.push({ id:'uchap_'+Date.now(), schoolId:'UNIVERSAL', classNum, subject, subSubject, name, hidden:false, createdAt:new Date().toISOString().split('T')[0] });
+  appState.chapters.push({ id:'uchap_'+Date.now(), schoolId:'UNIVERSAL', classNum, subject, subSubject, publication, name, hidden:false, createdAt:new Date().toISOString().split('T')[0] });
   saveState(); e.target.reset(); handleSubjectSubUI('u-ch');
   renderUniversalChapters();
   showToast(`Universal Chapter "${name}" created for all schools!`, 'success');
@@ -2507,8 +2994,8 @@ document.getElementById('u-manual-q-form').addEventListener('submit', (e) => {
   const chap = appState.chapters.find(c => c.id === selectedUniversalChapter);
   appState.questions.unshift({
     id:'uq_'+Date.now(), schoolId:'UNIVERSAL', chapterId:chap.id,
-    classNum:chap.classNum, subject:chap.subject, subSubject:chap.subSubject || '', chapter:chap.name,
-    hidden: false,
+    classNum:chap.classNum, subject:chap.subject, subSubject:chap.subSubject || '', publication:chap.publication || 'NCERT', chapter:chap.name,
+    setName:'Set 1 (Easy)', hidden: false,
     text:document.getElementById('u-mq-text').value.trim(),
     options:{
       A:document.getElementById('u-mq-opt-a').value.trim(),
@@ -2528,13 +3015,18 @@ function downloadUniversalQuestionSample() {
   const chap = selectedUniversalChapter ? appState.chapters.find(c => c.id === selectedUniversalChapter) : null;
   const cls = chap ? chap.classNum : (document.getElementById('u-ch-class')?.value || '10');
   const subj = chap ? chap.subject : (document.getElementById('u-ch-subject')?.value || 'Science');
-  const subSubj = chap ? chap.subSubject : (document.getElementById('u-ch-subsubject')?.value || '');
+  const subSubj = chap ? (chap.subSubject || '') : (document.getElementById('u-ch-subsubject')?.value || (subj === 'Science' ? 'Physics' : ''));
+  const pub = chap ? (chap.publication || 'NCERT') : (document.getElementById('u-ch-publication')?.value || 'NCERT');
   const chapName = chap ? chap.name : 'Electricity (Universal)';
-  const ws = XLSX.utils.json_to_sheet([{ Class:cls, Subject:subj, SubSubject:subSubj, Chapter:chapName, Question:'Sample universal question?', OptionA:'Option A', OptionB:'Option B', OptionC:'Option C', OptionD:'Option D', Answer:'A' }]);
+  const sampleRows = [
+    { Class:cls, Subject:subj, SubSubject:subSubj, Publication:pub, Chapter:chapName, Set:'Set 1 (Easy)', Question:'Sample question (English / हिंदी प्रश्न यहाँ लिखें)?', OptionA:'Option A', OptionB:'Option B', OptionC:'Option C', OptionD:'Option D', Answer:'A' },
+    { Class:cls, Subject:'Hindi', SubSubject:'', Publication:'Bharti Bhawan', Chapter:'व्याकरण परिचय', Set:'Set 1 (Easy)', Question:'संज्ञा के कितने भेद होते हैं?', OptionA:'3', OptionB:'5', OptionC:'4', OptionD:'6', Answer:'B' }
+  ];
+  const ws = XLSX.utils.json_to_sheet(sampleRows);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'UniversalQuestions');
-  XLSX.writeFile(wb, `Universal_Questions_Class${cls}.xlsx`);
-  showToast('Universal sample Excel downloaded.', 'success');
+  XLSX.utils.book_append_sheet(wb, ws, 'QuestionsTemplate');
+  XLSX.writeFile(wb, `SamPrag_Universal_Sample_Class${cls}.xlsx`);
+  showToast('Unified Sample Excel downloaded (English + Hindi + Publication + Set)!', 'success');
 }
 
 function handleUniversalBulkUpload(event) {
@@ -2543,79 +3035,130 @@ function handleUniversalBulkUpload(event) {
   const selectedChap = selectedUniversalChapter ? appState.chapters.find(c => c.id === selectedUniversalChapter) : null;
   const fallbackClass = selectedChap ? selectedChap.classNum : (document.getElementById('u-ch-class')?.value || '10');
   const fallbackSubj = selectedChap ? selectedChap.subject : (document.getElementById('u-ch-subject')?.value || 'Science');
-  const fallbackSubSubj = selectedChap ? selectedChap.subSubject : (document.getElementById('u-ch-subsubject')?.value || '');
+  const fallbackSubSubj = selectedChap ? (selectedChap.subSubject || '') : (document.getElementById('u-ch-subsubject')?.value || '');
+  const fallbackPub = selectedChap ? (selectedChap.publication || 'NCERT') : (document.getElementById('u-ch-publication')?.value || 'NCERT');
 
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      const wb = XLSX.read(e.target.result, { type:'binary' });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-      let added = 0, skipped = 0, autoSynced = 0;
-      const todayStr = new Date().toISOString().split('T')[0];
+  parseSpreadsheetFile(file, (rows) => {
+    let added = 0, skipped = 0, autoSynced = 0;
+    const todayStr = new Date().toISOString().split('T')[0];
 
-      rows.forEach((r, idx) => {
-        const qText = String(r.Question || r.question || '').trim();
-        const ans = String(r.Answer || r.answer || '').trim().toUpperCase();
-        if (!qText || !['A','B','C','D'].includes(ans)) { skipped++; return; }
+    rows.forEach((r, idx) => {
+      const qText = getRowField(r, ['Question', 'question', 'QuestionText', 'प्रश्न']);
+      const ans = parseAnswerKey(getRowField(r, ['Answer', 'answer', 'Ans', 'Correct', 'उत्तर']));
+      if (!qText || !['A','B','C','D'].includes(ans)) { skipped++; return; }
 
-        const rawChapter = String(r.Chapter || r.chapter || r['Chapter Name'] || '').trim();
-        const rowClass = String(r.Class || r.class || fallbackClass).trim();
-        const rowSubj = String(r.Subject || r.subject || fallbackSubj).trim();
-        const rowSubSubj = String(r.SubSubject || r.subSubject || fallbackSubSubj || '').trim();
+      const rawChapter = getRowField(r, ['Chapter', 'chapter', 'Chapter Name', 'ChapterName']);
+      const rowClass = getRowField(r, ['Class', 'class']) || fallbackClass;
+      const rowSubj = getRowField(r, ['Subject', 'subject']) || fallbackSubj;
+      const rowSubSubj = getRowField(r, ['SubSubject', 'subSubject', 'Sub-Subject', 'Sub Subject']) || fallbackSubSubj;
+      const rowPub = getRowField(r, ['Publication', 'publication', 'Book', 'book']) || fallbackPub || 'NCERT';
+      const rowSet = getRowField(r, ['Set', 'set', 'Level', 'level']) || 'Set 1 (Easy)';
 
-        let targetChap = null;
-        if (rawChapter) {
-          targetChap = appState.chapters.find(c =>
-            c.schoolId === 'UNIVERSAL' && c.classNum === rowClass &&
-            c.subject.toLowerCase() === rowSubj.toLowerCase() &&
-            (c.subSubject || '').toLowerCase() === rowSubSubj.toLowerCase() &&
-            c.name.toLowerCase() === rawChapter.toLowerCase()
-          );
-          if (!targetChap) {
-            targetChap = { id:'uchap_'+Date.now()+'_'+idx, schoolId:'UNIVERSAL', classNum:rowClass, subject:rowSubj, subSubject:rowSubSubj, name:rawChapter, hidden:false, createdAt:todayStr };
-            appState.chapters.push(targetChap);
-            autoSynced++;
-          }
-        } else if (selectedChap) {
-          targetChap = selectedChap;
+      let targetChap = null;
+      if (rawChapter) {
+        targetChap = appState.chapters.find(c =>
+          c.schoolId === 'UNIVERSAL' && String(c.classNum) === String(rowClass) &&
+          c.subject.toLowerCase() === rowSubj.toLowerCase() &&
+          (c.subSubject || '').toLowerCase() === rowSubSubj.toLowerCase() &&
+          (c.publication || 'NCERT').toLowerCase() === rowPub.toLowerCase() &&
+          c.name.toLowerCase() === rawChapter.toLowerCase()
+        );
+        if (!targetChap) {
+          targetChap = { id:'uchap_'+Date.now()+'_'+idx, schoolId:'UNIVERSAL', classNum:rowClass, subject:rowSubj, subSubject:rowSubSubj, publication:rowPub, name:rawChapter, hidden:false, createdAt:todayStr };
+          appState.chapters.push(targetChap);
+          autoSynced++;
         }
-        if (!targetChap) { skipped++; return; }
+      } else if (selectedChap) {
+        targetChap = selectedChap;
+      }
+      if (!targetChap) { skipped++; return; }
 
-        appState.questions.unshift({
-          id:'uq_'+Date.now()+'_'+idx, schoolId:'UNIVERSAL', chapterId:targetChap.id,
-          classNum:targetChap.classNum, subject:targetChap.subject, subSubject:targetChap.subSubject || '', chapter:targetChap.name,
-          hidden:false, text:qText,
-          options:{ A:String(r.OptionA||'A').trim(), B:String(r.OptionB||'B').trim(), C:String(r.OptionC||'C').trim(), D:String(r.OptionD||'D').trim() },
-          ans
-        });
-        added++;
+      appState.questions.unshift({
+        id:'uq_'+Date.now()+'_'+idx, schoolId:'UNIVERSAL', chapterId:targetChap.id,
+        classNum:targetChap.classNum, subject:targetChap.subject, subSubject:targetChap.subSubject || '',
+        publication:targetChap.publication || rowPub || 'NCERT', chapter:targetChap.name,
+        setName:rowSet, hidden:false, text:qText,
+        options:{
+          A:getRowField(r, ['OptionA', 'Option A', 'optionA', 'A']) || 'A',
+          B:getRowField(r, ['OptionB', 'Option B', 'optionB', 'B']) || 'B',
+          C:getRowField(r, ['OptionC', 'Option C', 'optionC', 'C']) || 'C',
+          D:getRowField(r, ['OptionD', 'Option D', 'optionD', 'D']) || 'D'
+        },
+        ans
       });
-      saveState(); renderUniversalChapters(); renderUniversalQuestions();
-      const msg = `${added} universal question(s) uploaded.${autoSynced ? ' '+autoSynced+' new chapter(s) auto-synced!' : ''}${skipped ? ' ('+skipped+' skipped)' : ''}`;
-      showToast(msg, added ? 'success' : 'error');
-    } catch(err) { showToast('Could not parse file.', 'error'); }
+      added++;
+    });
+    saveState(); renderUniversalChapters(); renderUniversalQuestions();
+    const msg = `${added} universal question(s) uploaded.${autoSynced ? ' '+autoSynced+' new chapter(s) auto-synced!' : ''}${skipped ? ' ('+skipped+' skipped)' : ''}`;
+    showToast(msg, added ? 'success' : 'error');
     event.target.value = '';
-  };
-  reader.readAsBinaryString(file);
+  }, () => {
+    showToast('Could not parse file.', 'error');
+    event.target.value = '';
+  });
 }
 
-function renderUniversalQuestions() {
+let uQbPage = 1;
+let uShowQuestionsList = false;
+const QB_PAGE_SIZE = 50;
+
+function toggleUniversalQuestionsList() {
+  uShowQuestionsList = !uShowQuestionsList;
+  renderUniversalQuestions(true);
+}
+
+function changeUniversalQbPage(delta) {
+  uQbPage = Math.max(1, uQbPage + delta);
+  renderUniversalQuestions(true);
+}
+
+function renderUniversalQuestions(keepPage = false) {
+  if (!keepPage) uQbPage = 1;
   const cls = document.getElementById('u-qb-filter-class').value;
   const subj = document.getElementById('u-qb-filter-subject').value;
+  const pub = document.getElementById('u-qb-filter-publication')?.value || 'ALL';
   let list = appState.questions.filter(q => q.schoolId === 'UNIVERSAL');
-  if (cls !== 'ALL') list = list.filter(q => q.classNum === cls);
+  if (cls !== 'ALL') list = list.filter(q => String(q.classNum) === String(cls));
   if (subj !== 'ALL') list = list.filter(q => q.subject === subj);
-  document.getElementById('u-qb-count-label').textContent = `Showing ${list.length} universal question(s)`;
+  if (pub !== 'ALL') list = list.filter(q => (q.publication || 'NCERT') === pub);
+  document.getElementById('u-qb-count-label').textContent = `Total ${list.length} universal question(s) uploaded`;
   const container = document.getElementById('u-questions-list');
-  if (!list.length) { container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No universal questions match filter.</div>`; return; }
-  container.innerHTML = list.map((q, i) => {
-    const chap = appState.chapters.find(c => c.id === q.chapterId);
+  if (!list.length) { container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No universal questions match filter.</div>`; return; }
+
+  if (!uShowQuestionsList) {
+    container.innerHTML = `
+      <div class="p-4 rounded-xl border border-indigo-200 bg-[#f4f8ff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-extrabold text-[#041e5c]"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i>${list.length} Universal Question(s) Ready</div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Fast Mode ON: Portal ko tez rakhne ke liye list auto-load band hai.</p>
+        </div>
+        <button type="button" onclick="toggleUniversalQuestionsList()" class="px-3.5 py-2 rounded-xl theme-btn text-xs font-bold shrink-0">
+          <i class="fa-solid fa-eye mr-1.5"></i>Show Questions
+        </button>
+      </div>`;
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(list.length / QB_PAGE_SIZE));
+  if (uQbPage > totalPages) uQbPage = totalPages;
+  const startIdx = (uQbPage - 1) * QB_PAGE_SIZE;
+  const pageItems = list.slice(startIdx, startIdx + QB_PAGE_SIZE);
+  const chapMap = {};
+  (appState.chapters || []).forEach(c => { chapMap[c.id] = c; });
+  const topBar = `
+    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+      <span class="text-[11px] font-bold text-slate-500">Showing ${startIdx + 1}–${startIdx + pageItems.length} of ${list.length}</span>
+      <button type="button" onclick="toggleUniversalQuestionsList()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Hide List</button>
+    </div>`;
+  const cardsHtml = pageItems.map((q, i) => {
+    const chap = chapMap[q.chapterId];
     const isHidden = q.hidden || (chap && chap.hidden);
     return `
     <div class="p-3.5 rounded-xl border ${isHidden ? 'border-amber-200 bg-amber-50/40 opacity-75' : 'border-slate-200 bg-[#f4f8ff]/70'} space-y-2">
       <div class="flex items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
           <span class="px-2 py-0.5 rounded bg-indigo-100 text-[#072a7d]">Class ${q.classNum}</span>
+          <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800">${q.publication || 'NCERT'}</span>
           <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800">${q.subject}${q.subSubject?' • '+q.subSubject:''}</span>
           <span class="text-slate-600">${chap?chap.name:q.chapter}</span>
           ${isHidden ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700">HIDDEN</span>' : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">VISIBLE</span>'}
@@ -2625,25 +3168,32 @@ function renderUniversalQuestions() {
           <button onclick="deleteUniversalQuestion('${q.id}')" class="text-slate-400 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div>
-      <p class="text-xs font-bold text-slate-900">Q${i+1}. ${q.text}</p>
+      <p class="text-xs font-bold text-slate-900">Q${startIdx+i+1}. ${q.text}</p>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
         ${['A','B','C','D'].map(opt => `<div class="px-2.5 py-1 rounded-lg border ${q.ans===opt?'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold':'bg-white border-slate-200 text-slate-600'}"><strong>${opt}:</strong> ${q.options[opt]}</div>`).join('')}
       </div>
     </div>`;
   }).join('');
+  const pagerHtml = totalPages > 1 ? `
+    <div class="flex items-center justify-between pt-3 border-t border-slate-200">
+      <button type="button" onclick="changeUniversalQbPage(-1)" ${uQbPage<=1?'disabled':''} class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold ${uQbPage<=1?'opacity-40 cursor-not-allowed':'bg-white hover:bg-slate-50 text-slate-700'}">&larr; Prev</button>
+      <span class="text-xs font-bold text-slate-600">Page ${uQbPage} of ${totalPages}</span>
+      <button type="button" onclick="changeUniversalQbPage(1)" ${uQbPage>=totalPages?'disabled':''} class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold ${uQbPage>=totalPages?'opacity-40 cursor-not-allowed':'bg-white hover:bg-slate-50 text-slate-700'}">Next &rarr;</button>
+    </div>` : '';
+  container.innerHTML = topBar + cardsHtml + pagerHtml;
 }
 
 function toggleUniversalQuestionHidden(qid) {
   const q = appState.questions.find(x => x.id === qid && x.schoolId === 'UNIVERSAL');
   if (!q) return;
   q.hidden = !q.hidden;
-  saveState(); renderUniversalQuestions(); renderUniversalChapters();
+  saveState(); renderUniversalQuestions(true); renderUniversalChapters();
   showToast(q.hidden ? 'Question hidden from all schools.' : 'Question visible to all schools.', 'info');
 }
 
 function deleteUniversalQuestion(qid) {
   appState.questions = appState.questions.filter(q => q.id !== qid);
-  saveState(); renderUniversalQuestions(); renderUniversalChapters();
+  saveState(); renderUniversalQuestions(true); renderUniversalChapters();
   showToast('Universal question deleted.', 'info');
 }
 
@@ -2945,7 +3495,7 @@ function getTestWindowStatus(test) {
 function getChapterQuestionsForSchool(sid, chap) {
   if (!chap) return [];
   if (chap.schoolId === 'UNIVERSAL') {
-    if (chap.hidden || !hasUniversalAccess(sid, chap.classNum, chap.subject)) return [];
+    if (chap.hidden || !hasUniversalAccess(sid, chap.classNum, chap.subject, chap.publication)) return [];
     return appState.questions.filter(q => q.schoolId === 'UNIVERSAL' && q.chapterId === chap.id && !q.hidden);
   }
   return appState.questions.filter(q => q.schoolId === sid && q.chapterId === chap.id);
@@ -2956,7 +3506,7 @@ function refreshTestChapterDropdown() {
   const sid = session.school.id;
   // Test Creation Restriction: Show ONLY chapters that have at least 1 question uploaded
   const chaptersWithQuestions = appState.chapters
-    .filter(c => (c.schoolId === sid && !c.hidden) || (c.schoolId === 'UNIVERSAL' && !c.hidden && hasUniversalAccess(sid, c.classNum, c.subject)))
+    .filter(c => (c.schoolId === sid && !c.hidden) || (c.schoolId === 'UNIVERSAL' && !c.hidden && hasUniversalAccess(sid, c.classNum, c.subject, c.publication)))
     .map(c => ({ ...c, qn: getChapterQuestionsForSchool(sid, c).length }))
     .filter(c => c.qn > 0);
 
@@ -3160,11 +3710,8 @@ function handleBulkChapterUpload(event) {
   const file = event.target.files[0];
   if (!file || !session.school) return;
   const sid = session.school.id;
-  const reader = new FileReader();
-  reader.onload = (e) => {
+  parseSpreadsheetFile(file, (rows) => {
     try {
-      const wb = XLSX.read(e.target.result, { type: 'binary' });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
       let added = 0, skipped = 0;
       const todayStr = new Date().toISOString().split('T')[0];
       rows.forEach((r, idx) => {
@@ -3187,8 +3734,7 @@ function handleBulkChapterUpload(event) {
       showToast(`${added} chapter(s) uploaded!${skipped ? ' ('+skipped+' duplicate/skipped)' : ''}`, added ? 'success' : 'warning');
     } catch (err) { showToast('Could not parse chapter file.', 'error'); }
     event.target.value = '';
-  };
-  reader.readAsBinaryString(file);
+  }, () => { showToast('Could not parse file.', 'error'); event.target.value = ''; });
 }
 
 function toggleSchoolChapterHidden(chapId) {
@@ -3233,7 +3779,7 @@ function renderChapterList() {
   const sid = session.school.id;
   const fCls = document.getElementById('ch-filter-class')?.value || 'ALL';
   const fSubj = document.getElementById('ch-filter-subject')?.value || 'ALL';
-  let chapters = appState.chapters.filter(c => c.schoolId === sid || (c.schoolId === 'UNIVERSAL' && !c.hidden && hasUniversalAccess(sid, c.classNum, c.subject)));
+  let chapters = appState.chapters.filter(c => c.schoolId === sid || (c.schoolId === 'UNIVERSAL' && !c.hidden && hasUniversalAccess(sid, c.classNum, c.subject, c.publication)));
   if (fCls !== 'ALL') chapters = chapters.filter(c => c.classNum === fCls);
   if (fSubj !== 'ALL') chapters = chapters.filter(c => c.subject === fSubj);
   document.getElementById('ch-count-badge').textContent = chapters.length;
@@ -3311,11 +3857,12 @@ document.getElementById('chapter-create-form').addEventListener('submit', (e) =>
   const classNum = document.getElementById('ch-class').value;
   const subject = document.getElementById('ch-subject').value;
   const subSubject = document.getElementById('ch-subsubject').value || '';
+  const publication = document.getElementById('ch-publication')?.value || 'NCERT';
   const name = document.getElementById('ch-name').value.trim();
   if (!name) return;
-  const dup = appState.chapters.some(c => c.schoolId === sid && c.classNum === classNum && c.subject === subject && c.subSubject === subSubject && c.name.toLowerCase() === name.toLowerCase());
-  if (dup) { showToast('Chapter already exists.', 'warning'); return; }
-  appState.chapters.push({ id:'chap_'+Date.now(), schoolId:sid, classNum, subject, subSubject, name, createdAt:new Date().toISOString().split('T')[0] });
+  const dup = appState.chapters.some(c => c.schoolId === sid && c.classNum === classNum && c.subject === subject && (c.subSubject||'') === subSubject && (c.publication||'NCERT') === publication && c.name.toLowerCase() === name.toLowerCase());
+  if (dup) { showToast('Chapter already exists in this class/subject/publication.', 'warning'); return; }
+  appState.chapters.push({ id:'chap_'+Date.now(), schoolId:sid, classNum, subject, subSubject, publication, name, createdAt:new Date().toISOString().split('T')[0] });
   saveState(); e.target.reset(); handleSubjectSubUI('ch');
   renderChapterList(); refreshTestChapterDropdown();
   showToast(`Chapter "${name}" created. Select it to add questions.`, 'success');
@@ -3325,27 +3872,19 @@ function downloadQuestionSample() {
   const chap = selectedChapterForQuestions ? appState.chapters.find(c => c.id === selectedChapterForQuestions) : null;
   const cls = chap ? chap.classNum : (document.getElementById('ch-class')?.value || '10');
   const subj = chap ? chap.subject : (document.getElementById('ch-subject')?.value || 'Science');
-  const subSubj = chap ? chap.subSubject : (document.getElementById('ch-subsubject')?.value || '');
+  const subSubj = chap ? (chap.subSubject || '') : (document.getElementById('ch-subsubject')?.value || (subj === 'Science' ? 'Physics' : ''));
+  const pub = chap ? (chap.publication || 'NCERT') : (document.getElementById('ch-publication')?.value || 'NCERT');
   const chapName = chap ? chap.name : 'Sample New Chapter';
   const activeSet = getActiveSetName();
-  const sampleRows = [{
-    Class: cls,
-    Subject: subj,
-    SubSubject: subSubj,
-    Chapter: chapName,
-    Set: activeSet,
-    Question: 'Sample question?',
-    OptionA: 'Option A',
-    OptionB: 'Option B',
-    OptionC: 'Option C',
-    OptionD: 'Option D',
-    Answer: 'B'
-  }];
+  const sampleRows = [
+    { Class:cls, Subject:subj, SubSubject:subSubj, Publication:pub, Chapter:chapName, Set:activeSet, Question:'Sample question (English / हिंदी प्रश्न यहाँ लिखें)?', OptionA:'Option A', OptionB:'Option B', OptionC:'Option C', OptionD:'Option D', Answer:'B' },
+    { Class:cls, Subject:'Hindi', SubSubject:'', Publication:'Bharti Bhawan', Chapter:'व्याकरण परिचय', Set:activeSet, Question:'संज्ञा के कितने भेद होते हैं?', OptionA:'3', OptionB:'5', OptionC:'4', OptionD:'6', Answer:'B' }
+  ];
   const ws = XLSX.utils.json_to_sheet(sampleRows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'QuestionsTemplate');
-  XLSX.writeFile(wb, `Questions_Class${cls}_${chapName.replace(/\s+/g,'_')}.xlsx`);
-  showToast('Sample Excel downloaded (with Chapter Auto-Sync column).', 'success');
+  XLSX.writeFile(wb, `SamPrag_Questions_Sample_Class${cls}.xlsx`);
+  showToast('Unified Sample Excel downloaded (English + Hindi + Publication + Set)!', 'success');
 }
 
 function handleBulkQuestionUpload(event) {
@@ -3355,96 +3894,96 @@ function handleBulkQuestionUpload(event) {
   const selectedChap = selectedChapterForQuestions ? appState.chapters.find(c => c.id === selectedChapterForQuestions) : null;
   const fallbackClass = selectedChap ? selectedChap.classNum : (document.getElementById('ch-class')?.value || '10');
   const fallbackSubj = selectedChap ? selectedChap.subject : (document.getElementById('ch-subject')?.value || 'Science');
-  const fallbackSubSubj = selectedChap ? selectedChap.subSubject : (document.getElementById('ch-subsubject')?.value || '');
+  const fallbackSubSubj = selectedChap ? (selectedChap.subSubject || '') : (document.getElementById('ch-subsubject')?.value || '');
+  const fallbackPub = selectedChap ? (selectedChap.publication || 'NCERT') : (document.getElementById('ch-publication')?.value || 'NCERT');
 
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      const wb = XLSX.read(e.target.result, { type:'binary' });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-      let added = 0, skipped = 0, autoSyncedChapters = 0;
-      const todayStr = new Date().toISOString().split('T')[0];
+  parseSpreadsheetFile(file, (rows) => {
+    let added = 0, skipped = 0, autoSyncedChapters = 0;
+    const todayStr = new Date().toISOString().split('T')[0];
 
-      rows.forEach((r, idx) => {
-        const qText = String(r.Question || r.question || '').trim();
-        const ans = String(r.Answer || r.answer || '').trim().toUpperCase();
-        if (!qText || !['A','B','C','D'].includes(ans)) { skipped++; return; }
+    rows.forEach((r, idx) => {
+      const qText = getRowField(r, ['Question', 'question', 'QuestionText', 'प्रश्न']);
+      const ans = parseAnswerKey(getRowField(r, ['Answer', 'answer', 'Ans', 'Correct', 'उत्तर']));
+      if (!qText || !['A','B','C','D'].includes(ans)) { skipped++; return; }
 
-        const rawChapter = String(r.Chapter || r.chapter || r['Chapter Name'] || '').trim();
-        const rowClass = String(r.Class || r.class || fallbackClass).trim();
-        const rowSubj = String(r.Subject || r.subject || fallbackSubj).trim();
-        const rowSubSubj = String(r.SubSubject || r.subSubject || fallbackSubSubj || '').trim();
+      const rawChapter = getRowField(r, ['Chapter', 'chapter', 'Chapter Name', 'ChapterName']);
+      const rowClass = getRowField(r, ['Class', 'class']) || fallbackClass;
+      const rowSubj = getRowField(r, ['Subject', 'subject']) || fallbackSubj;
+      const rowSubSubj = getRowField(r, ['SubSubject', 'subSubject', 'Sub-Subject', 'Sub Subject']) || fallbackSubSubj;
+      const rowPub = getRowField(r, ['Publication', 'publication', 'Book', 'book']) || fallbackPub || 'NCERT';
 
-        let targetChap = null;
-        if (rawChapter) {
-          targetChap = appState.chapters.find(c =>
-            c.schoolId === sid &&
-            c.classNum === rowClass &&
-            c.subject.toLowerCase() === rowSubj.toLowerCase() &&
-            (c.subSubject || '').toLowerCase() === rowSubSubj.toLowerCase() &&
-            c.name.toLowerCase() === rawChapter.toLowerCase()
-          );
-          if (!targetChap) {
-            targetChap = {
-              id: 'chap_' + Date.now() + '_' + idx,
-              schoolId: sid,
-              classNum: rowClass,
-              subject: rowSubj,
-              subSubject: rowSubSubj,
-              name: rawChapter,
-              createdAt: todayStr
-            };
-            appState.chapters.push(targetChap);
-            autoSyncedChapters++;
-          }
-        } else if (selectedChap) {
-          targetChap = selectedChap;
+      let targetChap = null;
+      if (rawChapter) {
+        targetChap = appState.chapters.find(c =>
+          c.schoolId === sid &&
+          String(c.classNum) === String(rowClass) &&
+          c.subject.toLowerCase() === rowSubj.toLowerCase() &&
+          (c.subSubject || '').toLowerCase() === rowSubSubj.toLowerCase() &&
+          (c.publication || 'NCERT').toLowerCase() === rowPub.toLowerCase() &&
+          c.name.toLowerCase() === rawChapter.toLowerCase()
+        );
+        if (!targetChap) {
+          targetChap = {
+            id: 'chap_' + Date.now() + '_' + idx,
+            schoolId: sid,
+            classNum: rowClass,
+            subject: rowSubj,
+            subSubject: rowSubSubj,
+            publication: rowPub,
+            name: rawChapter,
+            createdAt: todayStr
+          };
+          appState.chapters.push(targetChap);
+          autoSyncedChapters++;
         }
-
-        // Secure Validation: Cannot save question without a resolved chapter
-        if (!targetChap) { skipped++; return; }
-
-        const rowSet = String(r.Set || r.set || r.Level || r.level || getActiveSetName()).trim();
-        appState.questions.push({
-          id: 'q_' + Date.now() + '_' + idx,
-          schoolId: sid,
-          chapterId: targetChap.id,
-          classNum: targetChap.classNum,
-          subject: targetChap.subject,
-          subSubject: targetChap.subSubject || '',
-          chapter: targetChap.name,
-          setName: rowSet,
-          text: qText,
-          options: {
-            A: String(r.OptionA || 'A').trim(),
-            B: String(r.OptionB || 'B').trim(),
-            C: String(r.OptionC || 'C').trim(),
-            D: String(r.OptionD || 'D').trim()
-          },
-          ans
-        });
-        added++;
-      });
-
-      saveState();
-      renderQuestionBank();
-      renderChapterList();
-      refreshTestChapterDropdown();
-      updateWorkflowStep();
-
-      if (added === 0 && skipped > 0) {
-        showToast('Koi question import nahi hua. Kripya chapter select karein ya Excel mein Chapter column bharein.', 'error');
-      } else {
-        const syncMsg = autoSyncedChapters ? ` ${autoSyncedChapters} new chapter(s) auto-synced to syllabus!` : '';
-        const skipMsg = skipped ? ` (${skipped} skipped)` : '';
-        showToast(`${added} question(s) imported.${syncMsg}${skipMsg}`, 'success');
+      } else if (selectedChap) {
+        targetChap = selectedChap;
       }
-    } catch(err) { showToast('Could not parse file.', 'error'); }
-    event.target.value = '';
-  };
-  reader.readAsBinaryString(file);
-}
 
+      if (!targetChap) { skipped++; return; }
+
+      const rowSet = getRowField(r, ['Set', 'set', 'Level', 'level']) || getActiveSetName();
+      appState.questions.push({
+        id: 'q_' + Date.now() + '_' + idx,
+        schoolId: sid,
+        chapterId: targetChap.id,
+        classNum: targetChap.classNum,
+        subject: targetChap.subject,
+        subSubject: targetChap.subSubject || '',
+        publication: targetChap.publication || rowPub || 'NCERT',
+        chapter: targetChap.name,
+        setName: rowSet,
+        text: qText,
+        options: {
+          A: getRowField(r, ['OptionA', 'Option A', 'optionA', 'A']) || 'A',
+          B: getRowField(r, ['OptionB', 'Option B', 'optionB', 'B']) || 'B',
+          C: getRowField(r, ['OptionC', 'Option C', 'optionC', 'C']) || 'C',
+          D: getRowField(r, ['OptionD', 'Option D', 'optionD', 'D']) || 'D'
+        },
+        ans
+      });
+      added++;
+    });
+
+    saveState();
+    renderQuestionBank();
+    renderChapterList();
+    refreshTestChapterDropdown();
+    updateWorkflowStep();
+
+    if (added === 0 && skipped > 0) {
+      showToast('Koi question import nahi hua. Kripya chapter select karein ya Excel mein Chapter/Answer check karein.', 'error');
+    } else {
+      const syncMsg = autoSyncedChapters ? ` ${autoSyncedChapters} new chapter(s) auto-synced to syllabus!` : '';
+      const skipMsg = skipped ? ` (${skipped} skipped)` : '';
+      showToast(`${added} question(s) imported.${syncMsg}${skipMsg}`, 'success');
+    }
+    event.target.value = '';
+  }, () => {
+    showToast('Could not parse file.', 'error');
+    event.target.value = '';
+  });
+}
 
 document.getElementById('wf-create-test-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -3526,6 +4065,7 @@ function renderQuestionBank() {
   const sid = session.school.id;
   const cls = document.getElementById('qb-filter-class').value;
   const subj = document.getElementById('qb-filter-subject').value;
+  const pub = document.getElementById('qb-filter-publication')?.value || 'ALL';
   const activeSet = getActiveSetName();
   const scopeBtn = document.getElementById('qb-scope-toggle');
 
@@ -3533,7 +4073,7 @@ function renderQuestionBank() {
     if (q.schoolId === sid) return true;
     if (q.schoolId === 'UNIVERSAL' && !q.hidden) {
       const chap = appState.chapters.find(c => c.id === q.chapterId);
-      return chap && !chap.hidden && hasUniversalAccess(sid, chap.classNum, chap.subject);
+      return chap && !chap.hidden && hasUniversalAccess(sid, chap.classNum, chap.subject, chap.publication);
     }
     return false;
   });
@@ -3547,8 +4087,9 @@ function renderQuestionBank() {
     }
     document.getElementById('qb-count-label').innerHTML = `Focused View: <strong>${selChap ? selChap.name : ''}</strong> &bull; <span class="text-[#124bc9] font-bold">${activeSet}</span> (${list.length} Qs)`;
   } else {
-    if (cls !== 'ALL') list = list.filter(q => q.classNum === cls);
+    if (cls !== 'ALL') list = list.filter(q => String(q.classNum) === String(cls));
     if (subj !== 'ALL') list = list.filter(q => q.subject === subj);
+    if (pub !== 'ALL') list = list.filter(q => (q.publication || 'NCERT') === pub);
     if (scopeBtn) {
       if (selectedChapterForQuestions) {
         scopeBtn.classList.remove('hidden');
@@ -3565,9 +4106,30 @@ function renderQuestionBank() {
     container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Is Set mein abhi koi question nahi hai. Upar se add ya upload karein.</div>`;
     return;
   }
+  if (!window.saShowQuestionsList) {
+    container.innerHTML = `
+      <div class="p-4 rounded-xl border border-indigo-200 bg-[#f4f8ff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-extrabold text-[#041e5c]"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i>${list.length} Question(s) Ready</div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Fast Mode ON: Portal ko tez rakhne ke liye list auto-load band hai.</p>
+        </div>
+        <button type="button" onclick="window.saShowQuestionsList=true; renderQuestionBank();" class="px-3.5 py-2 rounded-xl theme-btn text-xs font-bold shrink-0">
+          <i class="fa-solid fa-eye mr-1.5"></i>Show Questions
+        </button>
+      </div>`;
+    return;
+  }
   const canArrange = !!(selectedChapterForQuestions && !qbShowAllScope);
-  container.innerHTML = list.map((q, i) => {
-    const chap = appState.chapters.find(c => c.id === q.chapterId);
+  const saChapMap = {};
+  (appState.chapters || []).forEach(c => { saChapMap[c.id] = c; });
+  const saDisplayList = list.slice(0, 50);
+  const saTopBar = `
+    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+      <span class="text-[11px] font-bold text-slate-500">Showing ${saDisplayList.length} of ${list.length} question(s)</span>
+      <button type="button" onclick="window.saShowQuestionsList=false; renderQuestionBank();" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Hide List</button>
+    </div>`;
+  container.innerHTML = saTopBar + saDisplayList.map((q, i) => {
+    const chap = saChapMap[q.chapterId];
     const isUni = q.schoolId === 'UNIVERSAL';
     const qSet = q.setName || 'Set 1 (Easy)';
     return `
@@ -3619,11 +4181,8 @@ function downloadStudentSample() {
 function handleBulkStudentUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
+  parseSpreadsheetFile(file, (rows) => {
     try {
-      const wb = XLSX.read(e.target.result, { type:'binary' });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
       let added = 0;
       rows.forEach((r, idx) => {
         const mobile = String(r.Mobile||'').trim();
@@ -3642,8 +4201,7 @@ function handleBulkStudentUpload(event) {
       showToast(`${added} student(s) imported!`, 'success');
     } catch(err) { showToast('Error reading file.', 'error'); }
     event.target.value = '';
-  };
-  reader.readAsBinaryString(file);
+  }, () => { showToast('Could not parse file.', 'error'); event.target.value = ''; });
 }
 
 document.getElementById('add-student-form').addEventListener('submit', (e) => {
@@ -3830,13 +4388,13 @@ function handleStudentPhotoUpload(event) {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      const maxDim = 200;
+      const maxDim = 150;
       let w = img.width, h = img.height;
       if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
       else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
       canvas.width = w; canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
       const stu = appState.students.find(s => s.id === session.user.id);
       if (stu) {
         stu.photoDataUrl = dataUrl;
@@ -4103,12 +4661,23 @@ function startExam(testId) {
     ...q,
     _optOrder: shuffleArray(['A', 'B', 'C', 'D'])
   }));
+  let savedDraft = null;
+  try {
+    const rawD = localStorage.getItem(getExamDraftKey(test.id));
+    if (rawD) {
+      const d = JSON.parse(rawD);
+      if (d && d.endsAt && d.endsAt > Date.now() + 5000) savedDraft = d;
+    }
+  } catch (e) {}
   runnerState = {
     test, questions,
-    answers:{}, currentIdx:0, tabSwitches:0,
-    startedAt:Date.now(),
-    endsAt:Date.now() + test.duration*60*1000
+    answers: savedDraft ? (savedDraft.answers || {}) : {},
+    currentIdx: savedDraft ? (savedDraft.currentIdx || 0) : 0,
+    tabSwitches: savedDraft ? (savedDraft.tabSwitches || 0) : 0,
+    startedAt: Date.now(),
+    endsAt: savedDraft ? savedDraft.endsAt : (Date.now() + test.duration*60*1000)
   };
+  saveExamDraft();
   const cheatTxt = document.getElementById('runner-cheat-text');
   if (cheatTxt) cheatTxt.textContent = 'Warnings: 0/3';
   document.removeEventListener('visibilitychange', handleExamVisibilityChange);
@@ -4180,8 +4749,30 @@ function renderRunnerQuestion() {
   document.getElementById('runner-next-btn').innerHTML = isLast ? 'Review &amp; Submit <i class="fa-solid fa-check ml-1.5"></i>' : 'Next <i class="fa-solid fa-arrow-right ml-1.5"></i>';
 }
 
+function getExamDraftKey(testId) {
+  const sid = session && session.user ? session.user.id : 'guest';
+  return `samprag_exam_draft_${sid}_${testId}`;
+}
+
+function saveExamDraft() {
+  if (!runnerState || !runnerState.test) return;
+  try {
+    localStorage.setItem(getExamDraftKey(runnerState.test.id), JSON.stringify({
+      answers: runnerState.answers,
+      currentIdx: runnerState.currentIdx,
+      tabSwitches: runnerState.tabSwitches || 0,
+      endsAt: runnerState.endsAt
+    }));
+  } catch (e) {}
+}
+
+function clearExamDraft(testId) {
+  try { localStorage.removeItem(getExamDraftKey(testId)); } catch (e) {}
+}
+
 function setRunnerAnswer(qid, opt) {
   runnerState.answers[qid] = opt;
+  saveExamDraft();
   renderRunnerQuestion();
   renderRunnerPalette();
 }
@@ -4191,6 +4782,7 @@ function clearCurrentRunnerAnswer() {
   const q = runnerState.questions[runnerState.currentIdx];
   if (q && runnerState.answers[q.id]) {
     delete runnerState.answers[q.id];
+    saveExamDraft();
     renderRunnerQuestion();
     renderRunnerPalette();
   }
@@ -4224,6 +4816,7 @@ function submitExamRunner() {
     examDate:new Date().toISOString().split('T')[0], submittedAt:new Date().toISOString(),
     score, total, percentage, tabSwitches: runnerState.tabSwitches || 0, answers:runnerState.answers
   });
+  clearExamDraft(runnerState.test.id);
   saveState();
   runnerState = null;
   showOnlyView('student-view');
@@ -4507,7 +5100,7 @@ async function exportMeritListPDF() {
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const canvas = await html2canvas(wrap, { scale: 1.7, useCORS: true, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/jpeg', 0.85);
+      const imgData = canvas.toDataURL('image/jpeg', 0.72);
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
       const margin = 18;
@@ -4623,7 +5216,7 @@ async function export8in1ScorecardsPDF() {
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const canvas = await html2canvas(wrap, { scale: 1.7, useCORS: true, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/jpeg', 0.85);
+      const imgData = canvas.toDataURL('image/jpeg', 0.72);
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
       const margin = 12;
