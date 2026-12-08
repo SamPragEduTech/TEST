@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>SamPrag EduTech — Best Evaluation Platform</title>
+<title>SamPrag EduTech — Self Evaluation Platform</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -143,22 +143,42 @@ body.login-screen-active .company-footer { display: none !important; }
   <!-- Compact Top Header -->
   <header class="w-full max-w-5xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between gap-2 relative z-10 shrink-0">
     <div class="flex items-center gap-2.5 min-w-0">
-      <div id="login-company-logo-wrap" onclick="handleSecretLogoTap()" style="cursor:pointer;" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-white/90 flex items-center justify-center text-[#0a3ca8] shadow-md overflow-hidden shrink-0">
+      <div id="login-company-logo-wrap" onclick="handleSecretLogoTap()" style="cursor:pointer;" class="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-white border-2 border-white/90 flex items-center justify-center text-[#0a3ca8] shadow-md overflow-hidden shrink-0">
         <i class="fa-solid fa-graduation-cap text-base sm:text-lg"></i>
       </div>
       <div class="min-w-0">
-        <h1 id="login-company-name" class="text-sm sm:text-lg font-extrabold tracking-tight text-white truncate leading-tight">SamPrag EduTech</h1>
-        <p id="login-company-tagline" class="text-[10px] sm:text-xs text-blue-100 font-medium truncate">Evaluation Platform</p>
+        <h1 id="login-company-name" class="flex items-center"></h1>
+        <p id="login-company-tagline" class="hidden text-[10px] sm:text-xs text-blue-100 font-medium truncate">Self Evaluation Platform</p>
       </div>
     </div>
 
     <div class="flex items-center gap-2 shrink-0">
       <span id="login-company-highlight" class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-white bg-white/15 border border-white/25 px-3 py-1 rounded-full font-semibold backdrop-blur-sm">Cloud Evaluation Suite</span>
       <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs text-white bg-[#03236b]/75 border border-white/40 px-2.5 sm:px-3 py-1 rounded-full font-semibold shadow-sm backdrop-blur-sm">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Cloud is Active
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Active
       </span>
     </div>
   </header>
+  <script>
+  (function() {
+    try {
+      var raw = localStorage.getItem('samprag_company_branding_v1');
+      if (raw) {
+        var b = JSON.parse(raw);
+        var lw = document.getElementById('login-company-logo-wrap');
+        if (lw && b.logoDataUrl) {
+          lw.innerHTML = '<img src="' + b.logoDataUrl + '" alt="Company Logo" class="w-full h-full object-cover" />';
+        }
+        var nw = document.getElementById('login-company-name');
+        if (nw && b.wordmarkDataUrl) {
+          nw.innerHTML = '<img src="' + b.wordmarkDataUrl + '" alt="' + (b.name || 'Header') + '" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />';
+        } else if (nw) {
+          nw.innerHTML = '';
+        }
+      }
+    } catch (e) {}
+  })();
+  </script>
 
   <!-- Center Stack: Full Unclipped Books+Cap+Laptop Illustration on Sky Hill + White Login Card -->
   <main class="flex-1 flex flex-col items-center justify-center gap-3 px-4 py-2 relative z-10">
@@ -210,7 +230,7 @@ body.login-screen-active .company-footer { display: none !important; }
       <path d="M0,55 C480,30 1020,70 1440,44 L1440,70 L0,70 Z" fill="#032166"/>
     </svg>
     <div class="bg-[#032166] text-blue-100 text-[10px] sm:text-[11px] px-4 py-1.5 flex flex-col sm:flex-row items-center justify-between gap-0.5 text-center">
-      <span class="font-bold text-white">SamPrag EduTech &bull; Evaluation Platform</span>
+      <span class="font-bold text-white">SamPrag EduTech &bull; Self Evaluation Platform</span>
       <span>Demo / Support: +91-9097460096 | © 2026 All Rights Reserved</span>
     </div>
   </div>
@@ -621,6 +641,20 @@ body.login-screen-active .company-footer { display: none !important; }
         </div>
       </div>
 
+      <div class="p-3 rounded-xl bg-[#f4f8ff] border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-slate-700">Company Name Image (Optional Banner)</span>
+          <div class="flex items-center gap-1.5">
+            <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0a3ca8] hover:bg-[#042472] text-white text-[10px] font-bold cursor-pointer transition">
+              <i class="fa-solid fa-image"></i><span>Upload PNG/WebP</span>
+              <input type="file" id="comp-wordmark-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="handleCompanyWordmarkUpload(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="removeCompanyWordmark()" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 text-[10px] font-bold transition">Reset</button>
+          </div>
+        </div>
+        <div id="comp-wordmark-preview" class="h-11 rounded-lg theme-gradient px-3 flex items-center overflow-hidden"></div>
+      </div>
+
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">Company Name *</label>
         <input type="text" id="comp-name" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
@@ -690,7 +724,7 @@ body.login-screen-active .company-footer { display: none !important; }
   <header class="relative text-white z-10 overflow-hidden shrink-0" style="background: linear-gradient(155deg, #002fa7 0%, #0b52d6 65%, #247cf0 100%);">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-1 flex items-center justify-between gap-3 relative z-10">
       <div class="flex items-center gap-3 flex-1 min-w-0">
-        <div id="sa-header-logo-wrap" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white text-[#0a3ca8] flex items-center justify-center text-base font-bold shadow-md overflow-hidden shrink-0 border-2 border-white/90">
+        <div id="sa-header-logo-wrap" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white text-[#0a3ca8] flex items-center justify-center text-base font-bold shadow-md overflow-hidden shrink-0 border-2 border-white/90">
           <i class="fa-solid fa-school"></i>
         </div>
         <div class="min-w-0 flex-1">
@@ -1389,6 +1423,137 @@ body.login-screen-active .company-footer { display: none !important; }
 <!-- ===================================================================== -->
 
 <!-- School Branding & Logo Modal -->
+<!-- Edit Student Modal -->
+<div id="edit-student-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-user-pen text-[#124bc9] mr-1.5"></i>Edit Student Details</h3>
+      <button onclick="closeModal('edit-student-modal')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="edit-student-form" class="space-y-3">
+      <input type="hidden" id="edit-stu-id" />
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Student Name *</label>
+        <input type="text" id="edit-stu-name" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Class *</label>
+          <select id="edit-stu-class" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Section *</label>
+          <input type="text" id="edit-stu-sec" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Roll No. *</label>
+          <input type="text" id="edit-stu-roll" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mobile *</label>
+          <input type="text" id="edit-stu-mobile" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+          <input type="text" id="edit-stu-pass" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('edit-student-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-xl theme-btn text-xs font-bold">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Chapter Modal -->
+<div id="edit-chapter-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-pen-to-square text-[#124bc9] mr-1.5"></i>Edit Chapter</h3>
+      <button onclick="closeModal('edit-chapter-modal')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="edit-chapter-form" class="space-y-3">
+      <input type="hidden" id="edit-chap-id" />
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Chapter Name *</label>
+        <input type="text" id="edit-chap-name" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Class *</label>
+          <select id="edit-chap-class" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Subject *</label>
+          <select id="edit-chap-subject" onchange="handleSubjectSubUI('edit-chap')" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+            <option value="Mathematics">Mathematics</option><option value="Science">Science</option>
+            <option value="Social Science">Social Science</option><option value="English">English</option>
+            <option value="Hindi">Hindi</option><option value="Computer Science">Computer Science</option>
+          </select>
+        </div>
+      </div>
+      <div id="edit-chap-subsubject-wrap" class="hidden">
+        <label class="block text-xs font-bold text-[#124bc9] mb-1">Sub-Subject</label>
+        <select id="edit-chap-subsubject" class="w-full px-2.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 text-xs font-semibold"></select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Publication / Book</label>
+        <select id="edit-chap-publication" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+          <option value="NCERT">NCERT / SCERT</option>
+          <option value="Bharti Bhawan">Bharti Bhawan</option>
+          <option value="Student Friends">Student Friends</option>
+          <option value="K.C. Sinha">K.C. Sinha</option>
+          <option value="ABC">ABC Publication</option>
+          <option value="Alok">Alok Prakashan</option>
+          <option value="Other">Other / Custom</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('edit-chapter-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-xl theme-btn text-xs font-bold">Save Chapter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Test Modal -->
+<div id="edit-test-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-pen-to-square text-[#124bc9] mr-1.5"></i>Edit Test Details</h3>
+      <button onclick="closeModal('edit-test-modal')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="edit-test-form" class="space-y-3">
+      <input type="hidden" id="edit-test-id" />
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Exam Title *</label>
+        <input type="text" id="edit-test-title" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Start Window *</label>
+          <input type="datetime-local" id="edit-test-start" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">End Window *</label>
+          <input type="datetime-local" id="edit-test-end" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Duration (Minutes) *</label>
+        <input type="number" id="edit-test-duration" min="5" max="180" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('edit-test-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-xl theme-btn text-xs font-bold">Save Test</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="school-branding-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
   <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
     <div class="flex items-center justify-between mb-4">
@@ -1444,12 +1609,12 @@ body.login-screen-active .company-footer { display: none !important; }
   <header class="relative text-white z-10 overflow-hidden shrink-0" style="background: linear-gradient(155deg, #002fa7 0%, #0b52d6 65%, #247cf0 100%);">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-3 pb-1 flex items-center justify-between gap-3 relative z-10">
       <div class="flex items-center gap-3 flex-1 min-w-0">
-        <div id="stu-school-logo-wrap" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white text-[#0a3ca8] flex items-center justify-center text-base font-bold shadow-md overflow-hidden shrink-0 border-2 border-white/90">
+        <div id="stu-school-logo-wrap" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white text-[#0a3ca8] flex items-center justify-center text-base font-bold shadow-md overflow-hidden shrink-0 border-2 border-white/90">
           <i class="fa-solid fa-school"></i>
         </div>
         <div class="min-w-0 flex-1">
           <div id="stu-school-name" class="text-sm sm:text-lg font-black text-white leading-tight truncate">School Name</div>
-          <div id="stu-school-contact" class="text-[10px] sm:text-xs text-blue-100 font-medium truncate">Evaluation Platform</div>
+          <div id="stu-school-contact" class="text-[10px] sm:text-xs text-blue-100 font-medium truncate">Self Evaluation Platform</div>
         </div>
       </div>
 
@@ -1809,6 +1974,11 @@ function applySchoolHeaderBranding() {
 
 
 let tempCompLogoDataUrl = '';
+let tempCompWordmarkDataUrl = '';
+
+function getDefaultWordmarkSvg() {
+  return '';
+}
 
 function applyCompanyBranding() {
   const c = getCompany();
@@ -1822,7 +1992,13 @@ function applyCompanyBranding() {
       ? `<img src="${c.logoDataUrl}" alt="Company Logo" class="w-full h-full object-cover" />`
       : `<i class="fa-solid fa-graduation-cap text-xl"></i>`;
   }
-  if (nameEl) nameEl.textContent = c.name || COMPANY.name;
+  if (nameEl) {
+    if (c.wordmarkDataUrl) {
+      nameEl.innerHTML = `<img src="${c.wordmarkDataUrl}" alt="${c.name || 'Header'}" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />`;
+    } else {
+      nameEl.innerHTML = '';
+    }
+  }
   if (tagEl) tagEl.textContent = c.tagline || COMPANY.tagline;
   if (hlEl) hlEl.textContent = c.highlight || COMPANY.highlight;
 
@@ -1839,12 +2015,14 @@ function applyCompanyBranding() {
 function openCompanyBrandingModal() {
   const c = getCompany();
   tempCompLogoDataUrl = c.logoDataUrl || '';
+  tempCompWordmarkDataUrl = c.wordmarkDataUrl || '';
   document.getElementById('comp-name').value = c.name || '';
   document.getElementById('comp-tagline').value = c.tagline || '';
   document.getElementById('comp-highlight').value = c.highlight || '';
   document.getElementById('comp-support').value = c.support || '';
   document.getElementById('comp-phone').value = c.phone || '';
   updateCompLogoPreview();
+  updateCompWordmarkPreview();
   const modal = document.getElementById('company-branding-modal');
   modal.classList.remove('hidden'); modal.classList.add('flex');
 }
@@ -1887,6 +2065,51 @@ function removeCompanyLogo() {
   updateCompLogoPreview();
 }
 
+function updateCompWordmarkPreview() {
+  const prev = document.getElementById('comp-wordmark-preview');
+  if (!prev) return;
+  prev.innerHTML = tempCompWordmarkDataUrl
+    ? `<img src="${tempCompWordmarkDataUrl}" alt="Wordmark" class="h-9 w-auto max-w-full object-contain" />`
+    : '<span class="text-[11px] text-blue-100/80 font-medium">No header image uploaded</span>';
+}
+
+function handleCompanyWordmarkUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const rawDataUrl = e.target.result;
+    // Keep exact original PNG/SVG/WebP same-to-same if <= 280 KB
+    if (file.size <= 280 * 1024) {
+      tempCompWordmarkDataUrl = rawDataUrl;
+      updateCompWordmarkPreview();
+      showToast('Exact PNG image ready! Save par click karein.', 'info');
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 900, maxH = 220;
+      let w = img.width, h = img.height;
+      const ratio = Math.min(maxW / w, maxH / h, 1);
+      w = Math.round(w * ratio); h = Math.round(h * ratio);
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      tempCompWordmarkDataUrl = canvas.toDataURL('image/png', 0.95);
+      updateCompWordmarkPreview();
+      showToast('Exact PNG image ready! Save par click karein.', 'info');
+    };
+    img.src = rawDataUrl;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function removeCompanyWordmark() {
+  tempCompWordmarkDataUrl = '';
+  updateCompWordmarkPreview();
+}
+
 document.getElementById('company-branding-form').addEventListener('submit', (e) => {
   e.preventDefault();
   appState.companyProfile = {
@@ -1895,7 +2118,8 @@ document.getElementById('company-branding-form').addEventListener('submit', (e) 
     highlight: document.getElementById('comp-highlight').value.trim() || COMPANY.highlight,
     support: document.getElementById('comp-support').value.trim() || COMPANY.support,
     phone: document.getElementById('comp-phone').value.trim() || COMPANY.phone,
-    logoDataUrl: tempCompLogoDataUrl
+    logoDataUrl: tempCompLogoDataUrl,
+    wordmarkDataUrl: tempCompWordmarkDataUrl
   };
   saveState();
   applyCompanyBranding();
@@ -1988,6 +2212,7 @@ const IDB_KEY = 'appState';
 const SHARD_MAX_BYTES = 350000; // ~350 KB per Firestore doc (safely under 1 MiB limit)
 const LEGACY_DOCS = ['schools', 'chapters', 'questions', 'tests', 'students', 'submissions', 'notices'];
 const PENDING_SYNC_KEY = 'samprag_pending_cloud_sync';
+const BRANDING_CACHE_KEY = 'samprag_company_branding_v1';
 
 function idbOpen() {
   return new Promise((resolve, reject) => {
@@ -2026,6 +2251,21 @@ async function idbSetState(stateObj) {
   } catch (e) {}
 }
 
+function saveBrandingCache(profile) {
+  try {
+    if (profile && typeof profile === 'object') {
+      localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify(profile));
+    }
+  } catch (e) {}
+}
+
+function loadBrandingCache() {
+  try {
+    const raw = localStorage.getItem(BRANDING_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
 function normalizeStateShape(parsed) {
   if (!parsed || typeof parsed !== 'object') return getDefaultState();
   if (!Array.isArray(parsed.schools)) parsed.schools = [];
@@ -2043,11 +2283,16 @@ function normalizeStateShape(parsed) {
 }
 
 function loadState() {
+  let state;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return getDefaultState();
-    return normalizeStateShape(JSON.parse(raw));
-  } catch (e) { return getDefaultState(); }
+    state = raw ? normalizeStateShape(JSON.parse(raw)) : getDefaultState();
+  } catch (e) { state = getDefaultState(); }
+  const cachedBrand = loadBrandingCache();
+  if (cachedBrand) {
+    state.companyProfile = { ...(state.companyProfile || COMPANY), ...cachedBrand };
+  }
+  return state;
 }
 
 function persistSession() {
@@ -2211,7 +2456,7 @@ function updateCloudBadge(status) {
   const badge = document.getElementById('cloud-sync-badge');
   if (!badge) return;
   if (status === 'active') {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Cloud is Active';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active';
   } else if (status === 'syncing') {
     badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> Syncing...';
   } else if (status === 'pending') {
@@ -2305,6 +2550,7 @@ window.addEventListener('online', () => {
 });
 
 function saveState() {
+  saveBrandingCache(appState.companyProfile);
   idbSetState(appState);
   try {
     const serialized = JSON.stringify(appState);
@@ -2505,6 +2751,15 @@ async function initFirebaseSync() {
   const col = db.collection('samprag_cloud');
   try {
     const metaSnap = await col.doc('meta').get();
+    if (metaSnap.exists) {
+      const mData = metaSnap.data() || {};
+      if (mData.companyProfile) {
+        delete mData.companyProfile.heroImageUrl;
+        appState.companyProfile = mData.companyProfile;
+        saveBrandingCache(appState.companyProfile);
+        applyCompanyBranding();
+      }
+    }
     if (!metaSnap.exists) {
       await saveStateToCloud();
     } else if (localStorage.getItem(PENDING_SYNC_KEY) === '1') {
@@ -2552,6 +2807,7 @@ async function initFirebaseSync() {
         });
         lastKnownCloudShardIds = newShardIds;
         lastShardHashes = newHashes;
+        saveBrandingCache(appState.companyProfile);
         idbSetState(appState);
         try {
           const s = JSON.stringify(appState);
@@ -2921,6 +3177,7 @@ function renderUniversalChapters() {
             <div class="text-xs font-extrabold text-slate-900 mt-1">${c.name} <span class="text-slate-500 font-semibold">(${qCount} Qs)</span></div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="openEditChapterModal('${c.id}')" title="Edit Chapter" class="px-2 py-1 rounded-lg bg-indigo-50 text-[#124bc9] hover:bg-indigo-100 text-[10px] font-bold transition"><i class="fa-solid fa-pen-to-square"></i></button>
             <button type="button" onclick="toggleUniversalChapterHidden('${c.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${c.hidden ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800'} transition">
               <i class="fa-solid ${c.hidden ? 'fa-eye' : 'fa-eye-slash'} mr-1"></i>${c.hidden ? 'Unhide' : 'Hide'}
             </button>
@@ -3646,6 +3903,7 @@ function renderAdminTests() {
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <button onclick="togglePublishResult('${t.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${t.resultPublished?'bg-emerald-600 text-white':'bg-amber-500 text-slate-950'}"><i class="fa-solid ${t.resultPublished?'fa-eye':'fa-lock'} mr-1"></i>${t.resultPublished?'Published':'Publish'}</button>
+            <button onclick="openEditTestModal('${t.id}')" title="Edit Test Details" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#124bc9] text-[11px] font-bold"><i class="fa-solid fa-pen-to-square mr-1"></i>Edit</button>
             <button onclick="toggleTestHidden('${t.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold">${t.hidden?'Unhide':'Hide'}</button>
             <button onclick="deleteTest('${t.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[11px] font-bold"><i class="fa-solid fa-trash"></i></button>
           </div>
@@ -3807,6 +4065,9 @@ function renderChapterList() {
           </div>
           ${isUni ? '' : `
             <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="openEditChapterModal('${c.id}')" title="Edit Chapter" class="px-2 py-1 rounded-lg bg-indigo-50 text-[#124bc9] hover:bg-indigo-100 text-[10px] font-bold transition">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
               <button type="button" onclick="toggleSchoolChapterHidden('${c.id}')" title="${c.hidden?'Unhide Chapter':'Hide Chapter'}" class="px-2 py-1 rounded-lg text-[10px] font-bold ${c.hidden ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'} transition">
                 <i class="fa-solid ${c.hidden ? 'fa-eye' : 'fa-eye-slash'}"></i>
               </button>
@@ -4239,6 +4500,7 @@ function renderStudentDirectory() {
       <td class="py-2.5 px-3 font-mono font-semibold text-slate-700">${s.mobile}</td>
       <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono font-bold">${s.pass}</span></td>
       <td class="py-2.5 px-3 text-right space-x-1">
+        <button onclick="openEditStudentModal('${s.id}')" title="Edit Student" class="px-2 py-1 rounded-lg bg-indigo-50 text-[#124bc9] text-[11px] font-bold hover:bg-indigo-100"><i class="fa-solid fa-pen-to-square"></i></button>
         <button onclick="openResetStuPassModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-700">Reset</button>
         <button onclick="deleteStudent('${s.id}')" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold hover:bg-rose-600 hover:text-white"><i class="fa-solid fa-trash"></i></button>
       </td>
@@ -4264,6 +4526,119 @@ document.getElementById('reset-stupass-form').addEventListener('submit', (e) => 
     showToast(`Password reset for ${stu.name}!`, 'success');
   }
 });
+function populateClassSelectOptions(selId, selectedVal) {
+  const sel = document.getElementById(selId);
+  if (!sel) return;
+  sel.innerHTML = Array.from({ length: 12 }, (_, i) => {
+    const v = String(i + 1);
+    return `<option value="${v}" ${v === String(selectedVal) ? 'selected' : ''}>Class ${v}</option>`;
+  }).join('');
+}
+
+function openEditStudentModal(stuId) {
+  const stu = appState.students.find(s => s.id === stuId);
+  if (!stu) return;
+  document.getElementById('edit-stu-id').value = stu.id;
+  document.getElementById('edit-stu-name').value = stu.name || '';
+  populateClassSelectOptions('edit-stu-class', stu.classNum || '10');
+  document.getElementById('edit-stu-sec').value = stu.sec || 'A';
+  document.getElementById('edit-stu-roll').value = stu.roll || '';
+  document.getElementById('edit-stu-mobile').value = stu.mobile || '';
+  document.getElementById('edit-stu-pass').value = stu.pass || '';
+  const modal = document.getElementById('edit-student-modal');
+  modal.classList.remove('hidden'); modal.classList.add('flex');
+}
+
+document.getElementById('edit-student-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.getElementById('edit-stu-id').value;
+  const stu = appState.students.find(s => s.id === id);
+  if (!stu) return;
+  const newMobile = document.getElementById('edit-stu-mobile').value.trim();
+  const dup = appState.students.some(s => s.id !== id && s.schoolId === stu.schoolId && s.mobile === newMobile);
+  if (dup) { showToast('Yeh mobile number is school ke kisi aur student ke paas hai.', 'error'); return; }
+  stu.name = document.getElementById('edit-stu-name').value.trim();
+  stu.classNum = document.getElementById('edit-stu-class').value;
+  stu.sec = document.getElementById('edit-stu-sec').value.trim().toUpperCase() || 'A';
+  stu.roll = document.getElementById('edit-stu-roll').value.trim();
+  stu.mobile = newMobile;
+  stu.pass = document.getElementById('edit-stu-pass').value.trim() || '123456';
+  saveState(); closeModal('edit-student-modal'); renderStudentDirectory();
+  showToast('Student details updated!', 'success');
+});
+
+function openEditChapterModal(chapId) {
+  const chap = appState.chapters.find(c => c.id === chapId);
+  if (!chap) return;
+  document.getElementById('edit-chap-id').value = chap.id;
+  document.getElementById('edit-chap-name').value = chap.name || '';
+  populateClassSelectOptions('edit-chap-class', chap.classNum || '10');
+  document.getElementById('edit-chap-subject').value = chap.subject || 'Science';
+  handleSubjectSubUI('edit-chap');
+  if (chap.subSubject) document.getElementById('edit-chap-subsubject').value = chap.subSubject;
+  document.getElementById('edit-chap-publication').value = chap.publication || 'NCERT';
+  const modal = document.getElementById('edit-chapter-modal');
+  modal.classList.remove('hidden'); modal.classList.add('flex');
+}
+
+document.getElementById('edit-chapter-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.getElementById('edit-chap-id').value;
+  const chap = appState.chapters.find(c => c.id === id);
+  if (!chap) return;
+  const newName = document.getElementById('edit-chap-name').value.trim();
+  if (!newName) return;
+  chap.name = newName;
+  chap.classNum = document.getElementById('edit-chap-class').value;
+  chap.subject = document.getElementById('edit-chap-subject').value;
+  chap.subSubject = document.getElementById('edit-chap-subsubject')?.value || '';
+  chap.publication = document.getElementById('edit-chap-publication')?.value || 'NCERT';
+
+  // Sync updated chapter name/meta across linked questions & tests
+  appState.questions.forEach(q => {
+    if (q.chapterId === id) {
+      q.chapter = chap.name; q.classNum = chap.classNum; q.subject = chap.subject;
+      q.subSubject = chap.subSubject; q.publication = chap.publication;
+    }
+  });
+  appState.tests.forEach(t => {
+    if (t.chapterId === id) {
+      t.chapter = chap.name; t.classNum = chap.classNum; t.subject = chap.subject;
+      t.subSubject = chap.subSubject; t.publication = chap.publication;
+    }
+  });
+
+  saveState(); closeModal('edit-chapter-modal');
+  if (chap.schoolId === 'UNIVERSAL') { renderUniversalChapters(); renderUniversalQuestions(true); }
+  else { renderChapterList(); renderQuestionBank(); refreshTestChapterDropdown(); renderAdminTests(); }
+  showToast('Chapter updated successfully!', 'success');
+});
+
+function openEditTestModal(testId) {
+  const t = appState.tests.find(x => x.id === testId);
+  if (!t) return;
+  document.getElementById('edit-test-id').value = t.id;
+  document.getElementById('edit-test-title').value = t.title || '';
+  document.getElementById('edit-test-start').value = t.startTime || '';
+  document.getElementById('edit-test-end').value = t.endTime || '';
+  document.getElementById('edit-test-duration').value = t.duration || 30;
+  const modal = document.getElementById('edit-test-modal');
+  modal.classList.remove('hidden'); modal.classList.add('flex');
+}
+
+document.getElementById('edit-test-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.getElementById('edit-test-id').value;
+  const t = appState.tests.find(x => x.id === id);
+  if (!t) return;
+  t.title = document.getElementById('edit-test-title').value.trim();
+  t.startTime = document.getElementById('edit-test-start').value;
+  t.endTime = document.getElementById('edit-test-end').value;
+  t.duration = parseInt(document.getElementById('edit-test-duration').value, 10) || 30;
+  saveState(); closeModal('edit-test-modal'); renderAdminTests(); renderSchoolDashboard();
+  showToast('Test details updated!', 'success');
+});
+
 function deleteStudent(id) {
   openConfirm('Remove Student', 'Delete this student?', () => {
     appState.students = appState.students.filter(s => s.id !== id);
@@ -4981,7 +5356,7 @@ async function renderScorecardCanvas(subId) {
   document.body.appendChild(wrap);
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const canvas = await html2canvas(wrap, { scale: 2.5, useCORS: true, backgroundColor: '#ffffff' });
+    const canvas = await html2canvas(wrap, { scale: 1.8, useCORS: true, backgroundColor: '#ffffff' });
     return { canvas, stu, test };
   } finally {
     wrap.remove();
@@ -4993,7 +5368,7 @@ async function exportSingleScorecardPDF(subId) {
   const res = await renderScorecardCanvas(subId);
   if (!res) return;
   const { canvas, stu, test } = res;
-  const imgData = canvas.toDataURL('image/png');
+  const imgData = canvas.toDataURL('image/jpeg', 0.78);
   const { jsPDF } = window.jspdf;
   // Standard A4 Portrait page — auto-fit inside page margins cleanly
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
@@ -5010,7 +5385,7 @@ async function exportSingleScorecardPDF(subId) {
     drawH = maxH;
   }
   const offsetX = margin + (maxW - drawW) / 2;
-  doc.addImage(imgData, 'PNG', offsetX, margin, drawW, drawH);
+  doc.addImage(imgData, 'JPEG', offsetX, margin, drawW, drawH, undefined, 'FAST');
   doc.save(`Scorecard_${stu.name.replace(/\s+/g,'_')}_${test.title.replace(/\s+/g,'_')}.pdf`);
   showToast('Official Report Card PDF downloaded (A4 Fit).', 'success');
 }
@@ -5099,8 +5474,8 @@ async function exportMeritListPDF() {
     document.body.appendChild(wrap);
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const canvas = await html2canvas(wrap, { scale: 1.7, useCORS: true, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/jpeg', 0.72);
+      const canvas = await html2canvas(wrap, { scale: 1.8, useCORS: true, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/jpeg', 0.80);
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
       const margin = 18;
@@ -5109,7 +5484,7 @@ async function exportMeritListPDF() {
       let drawW = maxW;
       let drawH = (canvas.height * drawW) / canvas.width;
       if (drawH > maxH) { const ratio = maxH / drawH; drawW *= ratio; drawH = maxH; }
-      doc.addImage(imgData, 'PNG', margin + (maxW - drawW)/2, margin, drawW, drawH);
+      doc.addImage(imgData, 'JPEG', margin + (maxW - drawW)/2, margin, drawW, drawH, undefined, 'FAST');
     } finally {
       wrap.remove();
     }
@@ -5135,7 +5510,7 @@ async function export8in1ScorecardsPDF() {
     const chunk = rows.slice(page * perPage, (page + 1) * perPage);
 
     const wrap = document.createElement('div');
-    wrap.style.cssText = "position:fixed;left:-9999px;top:0;width:794px;background:#ffffff;font-family:'Inter','Noto Sans Devanagari',sans-serif;color:#0f172a;padding:14px;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;gap:12px;";
+    wrap.style.cssText = "position:fixed;left:-9999px;top:0;width:794px;background:#ffffff;font-family:'Inter','Noto Sans Devanagari',sans-serif;color:#0f172a;padding:10px;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:stretch;";
     wrap.innerHTML = chunk.map(r => {
       const qIds = (r.test.questionIds || []).slice(0, 20);
       const blocks = [qIds.slice(0, 10), qIds.slice(10, 20)].filter(b => b.length > 0);
@@ -5152,7 +5527,7 @@ async function export8in1ScorecardsPDF() {
           return { qn: `Q${qNum}`, tk: ticked, an: ans, st: isOk ? 'OK' : 'X', ok: isOk, empty: false };
         });
         return `
-          <table style="width:100%;border-collapse:collapse;font-size:8.5px;margin-top:4px;table-layout:fixed;">
+          <table style="width:100%;border-collapse:collapse;font-size:8px;line-height:1.25;margin-top:3px;table-layout:fixed;">
             <tr style="background:#f8fafc;">
               <th style="border:1px solid #cbd5e1;padding:2px;width:34px;color:#475569;">Q#</th>
               ${cols.map(col => `<th style="border:1px solid #cbd5e1;padding:2px;color:#334155;">${col.qn}</th>`).join('')}
@@ -5177,7 +5552,7 @@ async function export8in1ScorecardsPDF() {
       const stuName = (r.stu.name || '').slice(0, 26);
       const chName = (r.test.chapter || '').slice(0, 32);
       return `
-        <div style="border:1.5px solid #1e293b;display:flex;flex-direction:column;justify-content:space-between;background:#ffffff;">
+        <div style="border:1.5px solid #1e293b;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:#ffffff;">
           <div>
             <!-- Top School Header -->
             <div style="background:#1e293b;color:#ffffff;padding:7px 8px;display:flex;align-items:center;gap:8px;">
@@ -5202,7 +5577,7 @@ async function export8in1ScorecardsPDF() {
               <span>Date: ${formatDateDDMMYYYY(r.sub.examDate)}</span>
             </div>
             <!-- Matrix -->
-            <div style="padding:2px 8px 6px;">${matrixHtml}</div>
+            <div style="padding:3px 7px 7px;">${matrixHtml}</div>
           </div>
           <!-- Bottom Company Footer inside EACH Student Box (text-only, no logo) -->
           <div style="background:#072a7d;color:#ffffff;padding:5px 8px;text-align:center;line-height:1.35;">
@@ -5215,8 +5590,8 @@ async function export8in1ScorecardsPDF() {
     document.body.appendChild(wrap);
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const canvas = await html2canvas(wrap, { scale: 1.7, useCORS: true, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/jpeg', 0.72);
+      const canvas = await html2canvas(wrap, { scale: 1.8, useCORS: true, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/jpeg', 0.80);
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
       const margin = 12;
@@ -5225,7 +5600,7 @@ async function export8in1ScorecardsPDF() {
       let drawW = maxW;
       let drawH = (canvas.height * drawW) / canvas.width;
       if (drawH > maxH) { const ratio = maxH / drawH; drawW *= ratio; drawH = maxH; }
-      doc.addImage(imgData, 'JPEG', margin + (maxW - drawW)/2, margin, drawW, drawH);
+      doc.addImage(imgData, 'JPEG', margin + (maxW - drawW)/2, margin, drawW, drawH, undefined, 'FAST');
     } finally {
       wrap.remove();
     }
@@ -5237,6 +5612,7 @@ async function export8in1ScorecardsPDF() {
 /* ============================================================
    INIT
 ============================================================ */
+try { applyCompanyBranding(); } catch (e) {}
 document.addEventListener('DOMContentLoaded', () => {
   document.body.classList.add('login-screen-active');
   populateAllClassSelects();
