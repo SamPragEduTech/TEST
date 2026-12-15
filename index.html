@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -162,25 +163,10 @@ body.login-screen-active .company-footer { display: none !important; }
   <script>
   (function() {
     try {
-      var raw = localStorage.getItem('samprag_company_branding_v1');
-      var b = raw ? JSON.parse(raw) : null;
-      var lw = document.getElementById('login-company-logo-wrap');
-      if (lw && b && b.logoDataUrl) {
-        lw.innerHTML = '<img src="' + b.logoDataUrl + '" alt="Company Logo" class="w-full h-full object-cover" />';
-      }
       var nw = document.getElementById('login-company-name');
       var tw = document.getElementById('login-company-tagline');
-      if (nw && b && b.wordmarkDataUrl) {
-        nw.innerHTML = '<img src="' + b.wordmarkDataUrl + '" alt="' + (b.name || 'SamPrag EduTech') + '" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />';
-        if (tw) tw.classList.add('hidden');
-      } else if (nw) {
-        var cname = (b && b.name) ? b.name : 'SamPrag EduTech';
-        nw.innerHTML = '<span class="text-base sm:text-xl font-extrabold text-white tracking-tight leading-tight truncate block drop-shadow-sm">' + cname.replace(/</g, '&lt;') + '</span>';
-        if (tw) {
-          tw.textContent = (b && b.tagline) ? b.tagline : 'Evaluation & Testing Platform';
-          tw.classList.remove('hidden');
-        }
-      }
+      if (nw) nw.innerHTML = '<span class="text-base sm:text-xl font-extrabold text-white tracking-tight leading-tight truncate block drop-shadow-sm">SamPrag EduTech</span>';
+      if (tw) { tw.textContent = 'Evaluation & Testing Platform'; tw.classList.remove('hidden'); }
     } catch (e) {}
   })();
   </script>
@@ -315,9 +301,7 @@ body.login-screen-active .company-footer { display: none !important; }
           <i class="fa-solid fa-upload text-amber-300"></i><span class="hidden sm:inline">Restore</span>
           <input type="file" id="restore-backup-input" accept=".json,application/json,text/plain,*/*" onchange="handleRestoreBackupJson(event)" class="hidden" />
         </label>
-        <button onclick="recoverLegacyCloudData(false)" title="Recover Old Cloud Data" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-clock-rotate-left text-amber-300"></i><span class="hidden sm:inline">Recover Old Data</span>
-        </button>
+
         <button onclick="openCompanyBrandingModal()" title="Company Branding" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
           <i class="fa-solid fa-building text-emerald-300"></i><span>Branding</span>
         </button>
@@ -2309,69 +2293,15 @@ document.getElementById('school-branding-form').addEventListener('submit', (e) =
 });
 
 
-const IDB_NAME = 'SamPragEduTechDB';
-const IDB_STORE = 'stateStore';
-const IDB_KEY = 'appState';
 const SHARD_MAX_BYTES = 200000; // ~200 KB UTF-8 per qpack doc (ultra-safe under 1 MiB limit)
 const LEGACY_DOCS = ['schools', 'chapters', 'questions', 'tests', 'students', 'submissions', 'notices'];
 const V3_ENTITY_KINDS = ['schools', 'chapters', 'tests', 'students', 'submissions', 'notices'];
-const PENDING_SYNC_KEY = 'samprag_pending_cloud_sync';
-const BRANDING_CACHE_KEY = 'samprag_company_branding_v1';
 
-// One-time migration helper only: read legacy IndexedDB if v3_meta doesn't exist yet
-function idbOpen() {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') { reject(new Error('No IndexedDB')); return; }
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const idb = req.result;
-      if (!idb.objectStoreNames.contains(IDB_STORE)) idb.createObjectStore(IDB_STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function idbGetState() {
-  try {
-    const idb = await idbOpen();
-    return await new Promise((resolve) => {
-      const tx = idb.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
-    });
-  } catch (e) { return null; }
-}
-
-async function idbClearLegacyState() {
-  try {
-    const idb = await idbOpen();
-    await new Promise((resolve) => {
-      const tx = idb.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).delete(IDB_KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch (e) {}
-  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-  try { localStorage.removeItem(PENDING_SYNC_KEY); } catch (e) {}
-}
-
-function saveBrandingCache(profile) {
-  try {
-    if (profile && typeof profile === 'object') {
-      localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify(profile));
-    }
-  } catch (e) {}
-}
-
-function loadBrandingCache() {
-  try {
-    const raw = localStorage.getItem(BRANDING_CACHE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) { return null; }
-}
+// Clean up any leftover legacy browser caches once; zero app data is ever stored locally
+try { localStorage.removeItem('educore_pro_saas_v2'); } catch (e) {}
+try { localStorage.removeItem('samprag_pending_cloud_sync'); } catch (e) {}
+try { localStorage.removeItem('samprag_company_branding_v1'); } catch (e) {}
+try { if (typeof indexedDB !== 'undefined') indexedDB.deleteDatabase('SamPragEduTechDB'); } catch (e) {}
 
 function normalizeStateShape(parsed) {
   if (!parsed || typeof parsed !== 'object') return getDefaultState();
@@ -2403,47 +2333,60 @@ function loadState() {
     submissions: [],
     notices: []
   };
-  const cachedBrand = loadBrandingCache();
-  if (cachedBrand) {
-    state.companyProfile = { ...state.companyProfile, ...cachedBrand };
-  }
   return state;
 }
 
 function persistSession() {
   try {
-    if (!session || !session.role) { localStorage.removeItem(SESSION_KEY); return; }
-    localStorage.setItem(SESSION_KEY, JSON.stringify({
+    if (!session || !session.role) {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      return;
+    }
+    const payload = JSON.stringify({
       role: session.role,
       userId: session.user ? session.user.id : null,
       schoolId: session.school ? session.school.id : null
-    }));
+    });
+    try { localStorage.setItem(SESSION_KEY, payload); } catch (e) {}
+    try { sessionStorage.setItem(SESSION_KEY, payload); } catch (e) {}
   } catch (e) {}
 }
 
 function restorePersistedSession() {
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
+    let raw = null;
+    try { raw = localStorage.getItem(SESSION_KEY); } catch (e) {}
+    if (!raw) { try { raw = sessionStorage.getItem(SESSION_KEY); } catch (e) {} }
     if (!raw) return;
     const saved = JSON.parse(raw);
+    if (!saved || !saved.role) return;
     if (saved.role === 'master') {
       session = { role: 'master', user: { name: 'Super Admin' }, school: null };
-      closeModal('secret-admin-modal'); showOnlyView('master-view'); renderMasterDashboard();
+      closeModal('secret-admin-modal');
+      showOnlyView('master-view');
+      try { renderMasterDashboard(); } catch (e) { console.warn('Master render deferred:', e); }
     } else if (saved.role === 'school_admin' && saved.schoolId) {
       const school = appState.schools.find(s => s.id === saved.schoolId);
       if (school && school.status === 'active' && !isDateExpired(school.expiryDate)) {
         session = { role: 'school_admin', user: { name: 'School Admin' }, school };
-        initSchoolAdminPortal();
-      } else if (hasCloudSyncedOnce) { localStorage.removeItem(SESSION_KEY); }
+        try { initSchoolAdminPortal(); } catch (e) { console.warn('School render deferred:', e); }
+      } else if (hasCloudSyncedOnce && appState.schools.length > 0 && (!school || school.status !== 'active' || isDateExpired(school.expiryDate))) {
+        try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      }
     } else if (saved.role === 'student' && saved.userId) {
       const student = appState.students.find(st => st.id === saved.userId);
       const school = student && appState.schools.find(s => s.id === student.schoolId);
       if (student && school && school.status === 'active' && !isDateExpired(school.expiryDate)) {
         session = { role: 'student', user: student, school };
-        initStudentPortal();
-      } else if (hasCloudSyncedOnce) { localStorage.removeItem(SESSION_KEY); }
+        try { initStudentPortal(); } catch (e) { console.warn('Student render deferred:', e); }
+      } else if (hasCloudSyncedOnce && appState.students.length > 0 && appState.schools.length > 0 && (!student || !school || school.status !== 'active' || isDateExpired(school.expiryDate))) {
+        try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      }
     }
-  } catch (e) { localStorage.removeItem(SESSION_KEY); }
+  } catch (e) {
+    console.warn('restorePersistedSession error (session kept):', e);
+  }
 }
 
 const firebaseConfig = {
@@ -2834,13 +2777,31 @@ function finishCloudSyncModal(errMsg) {
 }
 
 function saveState() {
-  saveBrandingCache(appState.companyProfile);
   if (cloudWriteTimer) clearTimeout(cloudWriteTimer);
   cloudWriteTimer = setTimeout(saveStateToCloud, 40);
 }
 
+async function verifyCloudServerSave() {
+  if (!db || !cloudSyncEnabled || lastCloudSyncError) return;
+  try {
+    const [metaSnap, schSnap] = await Promise.all([
+      db.collection('samprag_cloud').doc('v3_meta').get({ source: 'server' }),
+      v3Col('schools').get({ source: 'server' })
+    ]);
+    if (!metaSnap.exists) {
+      lastCloudSyncError = 'Server verification failed: v3_meta not found on Firestore server.';
+      return;
+    }
+    const expectedSchools = (appState.schools || []).length;
+    if (expectedSchools > 0 && schSnap.size === 0) {
+      lastCloudSyncError = 'Server verification failed: Schools could not be verified on Firestore server.';
+    }
+  } catch (e) {
+    lastCloudSyncError = 'Server verification failed: ' + (e && e.message ? e.message : String(e));
+  }
+}
+
 async function saveStateAndTrack(titleText) {
-  saveBrandingCache(appState.companyProfile);
   if (cloudWriteTimer) { clearTimeout(cloudWriteTimer); cloudWriteTimer = null; }
   openCloudSyncModal(titleText);
   let waitGuard = 0;
@@ -2849,6 +2810,7 @@ async function saveStateAndTrack(titleText) {
     waitGuard++;
   }
   await saveStateToCloud();
+  await verifyCloudServerSave();
   finishCloudSyncModal(lastCloudSyncError);
 }
 
@@ -2859,6 +2821,7 @@ async function forceCloudSyncNow() {
   }
   openCloudSyncModal('Syncing & Verifying Live Cloud...');
   await saveStateToCloud();
+  await verifyCloudServerSave();
   if (!lastCloudSyncError && typeof window.pullLatestFromCloud === 'function') {
     await window.pullLatestFromCloud();
   }
@@ -2925,7 +2888,11 @@ function handleRestoreBackupJson(event) {
         'Restore Full Backup?',
         `Is backup mein ${sCnt} School(s), ${stCnt} Student(s), aur ${qCnt} Question(s) hain. Restore karne par maujooda data replace ho jayega.`,
         async () => {
+          const prevBrand = appState && appState.companyProfile ? { ...appState.companyProfile } : {};
           appState = normalizeStateShape(dataObj);
+          if (!appState.companyProfile.logoDataUrl && prevBrand.logoDataUrl) appState.companyProfile.logoDataUrl = prevBrand.logoDataUrl;
+          if (!appState.companyProfile.wordmarkDataUrl && prevBrand.wordmarkDataUrl) appState.companyProfile.wordmarkDataUrl = prevBrand.wordmarkDataUrl;
+                  applyCompanyBranding();
           // Clear hash cache so every restored item is guaranteed to write to V3 Cloud
           v3CloudHashes.meta = '';
           V3_ENTITY_KINDS.forEach(k => v3CloudHashes[k].clear());
@@ -3053,10 +3020,7 @@ async function initFirebaseSync() {
   const rootCol = db.collection('samprag_cloud');
   const v3MetaRef = rootCol.doc('v3_meta');
 
-  // Legacy browser caches will be cleared ONLY after v3_meta & cloud data are verified
-
-  let migrationInProgress = false;
-  let brandingRecoveryChecked = false;
+  let initMetaChecked = false;
   let viewRefreshTimer = null;
   const loadedCollections = new Set();
 
@@ -3080,160 +3044,32 @@ async function initFirebaseSync() {
     }
   }
 
-  async function runOneTimeLegacyMigration() {
-    if (migrationInProgress) return;
-    migrationInProgress = true;
-    updateCloudBadge('syncing', 'Migrating...');
+  async function ensureV3MetaExistsSafely() {
+    if (initMetaChecked) return;
+    initMetaChecked = true;
     try {
-      const legacySnap = await rootCol.get().catch(() => null);
-      const migrated = {
-        masterCreds: appState.masterCreds,
+      const serverMeta = await v3MetaRef.get({ source: 'server' });
+      if (serverMeta.exists) return;
+      // Only create v3_meta shell; never overwrite existing schools/questions with demo data
+      await v3MetaRef.set(sanitizeForFirestore({
+        masterCreds: appState.masterCreds || { id: 'master', pass: 'admin123' },
         companyProfile: appState.companyProfile || COMPANY,
-        universalAccess: [],
-        schools: [], chapters: [], questions: [],
-        tests: [], students: [], submissions: [], notices: []
-      };
-      if (legacySnap && !legacySnap.empty) {
-        legacySnap.forEach(doc => {
-          const d = doc.data() || {};
-          if (doc.id === 'meta') {
-            if (d.masterCreds) migrated.masterCreds = d.masterCreds;
-            if (d.companyProfile) { delete d.companyProfile.heroImageUrl; migrated.companyProfile = d.companyProfile; }
-            if (Array.isArray(d.universalAccess)) migrated.universalAccess = d.universalAccess;
-          } else if (Array.isArray(d.items)) {
-            const k = inferShardKind(doc.id, d);
-            if (k && migrated[k]) migrated[k].push(...d.items);
-          }
-        });
-      }
-      const localIdb = await idbGetState();
-      let localLs = null;
-      try { const rawLs = localStorage.getItem(STORAGE_KEY); if (rawLs) localLs = JSON.parse(rawLs); } catch (e) {}
-      [localIdb, localLs].forEach(src => {
-        if (!src || typeof src !== 'object') return;
-        LEGACY_DOCS.forEach(k => {
-          if (Array.isArray(src[k]) && src[k].length) {
-            const map = new Map(migrated[k].map(x => [x && x.id, x]).filter(e => e[0]));
-            src[k].forEach(x => { if (x && x.id && !map.has(x.id)) map.set(x.id, x); });
-            migrated[k] = Array.from(map.values());
-          }
-        });
-      });
-      if (migrated.schools.length === 0 && migrated.questions.length === 0) {
-        const def = getDefaultState();
-        Object.assign(migrated, def);
-      }
-      appState = normalizeStateShape(migrated);
-      applyCompanyBranding();
-      await saveStateToCloud();
-      await idbClearLegacyState().catch(() => {});
-    } finally {
-      migrationInProgress = false;
-    }
-  }
-
-  let legacyAutoRecoveryRan = false;
-  window.recoverLegacyCloudData = async function(isAuto = false) {
-    if (!db || !cloudSyncEnabled) {
-      if (!isAuto) showToast('Firebase not connected.', 'error');
-      return;
-    }
-    if (isAuto && legacyAutoRecoveryRan) return;
-    if (isAuto) legacyAutoRecoveryRan = true;
-    try {
-      const legacySnap = await rootCol.get().catch(() => null);
-      if (!legacySnap || legacySnap.empty) {
-        if (!isAuto) showToast('Koi purana legacy cloud data nahi mila. Agar aapke paas Backup (.json) file hai toh Restore button use karein.', 'info');
-        return;
-      }
-      const found = {
-        masterCreds: null,
-        companyProfile: null,
-        universalAccess: [],
-        schools: [], chapters: [], questions: [],
-        tests: [], students: [], submissions: [], notices: []
-      };
-      legacySnap.forEach(doc => {
-        if (doc.id === 'v3_meta' || doc.id === 'v3') return;
-        const d = doc.data() || {};
-        if (doc.id === 'meta') {
-          if (d.masterCreds) found.masterCreds = d.masterCreds;
-          if (d.companyProfile) { delete d.companyProfile.heroImageUrl; found.companyProfile = d.companyProfile; }
-          if (Array.isArray(d.universalAccess)) found.universalAccess = d.universalAccess;
-        } else if (Array.isArray(d.items)) {
-          const k = inferShardKind(doc.id, d);
-          if (k && found[k]) found[k].push(...d.items);
-        }
-      });
-      const hasLegacyData = found.schools.length > 0 || found.questions.length > 0 || found.students.length > 0 || found.chapters.length > 0;
-      if (!hasLegacyData) {
-        if (!isAuto) showToast('Purana cloud data khali hai. Backup (.json) file se Restore karein.', 'info');
-        return;
-      }
-      // If auto-recovery: only overwrite/merge if V3 currently looks like default demo-only data
-      const v3IsDemoOnly = (appState.questions || []).length <= 20 && (appState.schools || []).every(s => s.id === 'sch_1' || s.id === 'sch_2');
-      if (isAuto && !v3IsDemoOnly) return;
-
-      if (!isAuto) openCloudSyncModal('Recovering Old Cloud Data into V3...');
-      else updateCloudBadge('syncing', 'Recovering Data...');
-
-      if (found.masterCreds) appState.masterCreds = found.masterCreds;
-      if (found.companyProfile) {
-        appState.companyProfile = { ...(appState.companyProfile || COMPANY), ...found.companyProfile };
-        saveBrandingCache(appState.companyProfile);
-        applyCompanyBranding();
-      }
-      if (found.universalAccess.length) {
-        const uSet = new Set([...(appState.universalAccess || []), ...found.universalAccess]);
-        appState.universalAccess = Array.from(uSet);
-      }
-      LEGACY_DOCS.forEach(k => {
-        if (found[k] && found[k].length) {
-          const base = (isAuto && v3IsDemoOnly) ? [] : (appState[k] || []);
-          const map = new Map(base.map(x => [x && x.id, x]).filter(e => e[0]));
-          found[k].forEach(x => { if (x && x.id) map.set(x.id, x); });
-          appState[k] = Array.from(map.values());
-        }
-      });
-      appState = normalizeStateShape(appState);
-      refreshActiveViewAfterSync();
-      await saveStateToCloud();
-      if (!isAuto) finishCloudSyncModal(lastCloudSyncError);
-      else updateCloudBadge('active');
+        universalAccess: appState.universalAccess || [],
+        version: 3,
+        updatedAt: Date.now()
+      }), { merge: true });
     } catch (e) {
-      if (!isAuto) finishCloudSyncModal(e && e.message ? e.message : 'Recovery failed');
+      console.warn('ensureV3MetaExistsSafely error:', e);
     }
-  };
-
-  async function recoverBrandingFromLegacyIfNeeded(profile) {
-    if (brandingRecoveryChecked) return;
-    brandingRecoveryChecked = true;
-    if (profile && profile.logoDataUrl && profile.wordmarkDataUrl) return;
-    try {
-      const legacyMeta = await rootCol.doc('meta').get();
-      if (!legacyMeta.exists) return;
-      const lm = legacyMeta.data() || {};
-      const lp = lm.companyProfile;
-      if (!lp) return;
-      let changed = false;
-      const merged = { ...(profile || COMPANY) };
-      if (!merged.logoDataUrl && lp.logoDataUrl) { merged.logoDataUrl = lp.logoDataUrl; changed = true; }
-      if (!merged.wordmarkDataUrl && lp.wordmarkDataUrl) { merged.wordmarkDataUrl = lp.wordmarkDataUrl; changed = true; }
-      if (!merged.name && lp.name) { merged.name = lp.name; changed = true; }
-      if (changed) {
-        appState.companyProfile = merged;
-        saveBrandingCache(merged);
-        applyCompanyBranding();
-        v3MetaRef.set({ companyProfile: merged, updatedAt: Date.now() }, { merge: true }).catch(() => {});
-      }
-    } catch (e) {}
   }
 
   try {
-    // 1. Attach ALL real-time onSnapshot listeners in parallel immediately (zero blocking round-trips!)
+    // 1. Attach ALL real-time onSnapshot listeners in parallel immediately (100% Cloud-Only, zero demo auto-overwrite)
     v3MetaRef.onSnapshot(doc => {
       if (!doc.exists) {
-        runOneTimeLegacyMigration();
+        ensureV3MetaExistsSafely();
+        loadedCollections.add('meta');
+        checkCoreAndFullReadiness();
         return;
       }
       const d = doc.data() || {};
@@ -3243,9 +3079,7 @@ async function initFirebaseSync() {
         if (d.masterCreds) appState.masterCreds = d.masterCreds;
         if (d.companyProfile) {
           appState.companyProfile = d.companyProfile;
-          saveBrandingCache(appState.companyProfile);
           applyCompanyBranding();
-          recoverBrandingFromLegacyIfNeeded(appState.companyProfile);
         }
         if (Array.isArray(d.universalAccess)) appState.universalAccess = d.universalAccess;
       }
@@ -3289,10 +3123,6 @@ async function initFirebaseSync() {
       }
       loadedCollections.add('qpacks');
       if (hasCloudSyncedOnce) scheduleViewRefresh();
-      if ((appState.questions || []).length <= 20 && (appState.schools || []).every(s => s.id === 'sch_1' || s.id === 'sch_2')) {
-        window.recoverLegacyCloudData(true);
-      }
-      idbClearLegacyState().catch(() => {});
     }, err => { console.warn('qpacks listener error:', err); });
 
     // 2. Real-time wakeup check when mobile/desktop tab wakes from sleep
@@ -3309,8 +3139,7 @@ async function initFirebaseSync() {
           if (d.masterCreds) appState.masterCreds = d.masterCreds;
           if (d.companyProfile) {
             appState.companyProfile = d.companyProfile;
-            saveBrandingCache(appState.companyProfile);
-            applyCompanyBranding();
+                      applyCompanyBranding();
           }
           if (Array.isArray(d.universalAccess)) appState.universalAccess = d.universalAccess;
         }
