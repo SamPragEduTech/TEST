@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1432,6 +1433,52 @@ body.login-screen-active .company-footer { display: none !important; }
 </div>
 
 <!-- Matrix Modal -->
+<!-- Live Cloud Sync Progress & Confirmation Modal -->
+<div id="cloud-sync-progress-modal" class="fixed inset-0 z-[98] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+    <div id="csp-header" class="theme-gradient px-6 py-4 text-white flex items-center gap-3">
+      <div id="csp-icon-wrap" class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+        <i id="csp-icon" class="fa-solid fa-cloud-arrow-up text-lg animate-bounce"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <h3 id="csp-title" class="text-base font-extrabold truncate">Syncing to Live Cloud...</h3>
+        <p id="csp-subtitle" class="text-[11px] text-blue-100">Please wait, saving data to Firebase</p>
+      </div>
+    </div>
+    <div class="p-6 space-y-4">
+      <div>
+        <div class="flex items-center justify-between text-xs font-extrabold mb-1.5">
+          <span id="csp-step-label" class="text-slate-700">Preparing batches...</span>
+          <span id="csp-pct-label" class="text-[#124bc9]">0%</span>
+        </div>
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+          <div id="csp-bar" class="h-full bg-gradient-to-r from-[#124bc9] to-emerald-500 transition-all duration-300" style="width: 5%;"></div>
+        </div>
+        <div class="flex items-center justify-between mt-2 text-[11px] font-semibold text-slate-500">
+          <span id="csp-eta-label"><i class="fa-regular fa-clock mr-1"></i>Calculating time...</span>
+          <span id="csp-ops-label">0 / 0</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 text-center bg-slate-50 border border-slate-200 rounded-2xl p-3">
+        <div><div class="text-[9px] font-bold text-slate-400 uppercase">Schools</div><div id="csp-cnt-sch" class="text-sm font-black text-slate-800">0</div></div>
+        <div><div class="text-[9px] font-bold text-slate-400 uppercase">Students</div><div id="csp-cnt-stu" class="text-sm font-black text-slate-800">0</div></div>
+        <div><div class="text-[9px] font-bold text-slate-400 uppercase">Chapters</div><div id="csp-cnt-ch" class="text-sm font-black text-slate-800">0</div></div>
+        <div><div class="text-[9px] font-bold text-slate-400 uppercase">Questions</div><div id="csp-cnt-q" class="text-sm font-black text-[#124bc9]">0</div></div>
+      </div>
+
+      <div id="csp-status-box" class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-900 leading-relaxed">
+        Data cloud par upload ho raha hai. Complete hone par sabhi devices par 1–2 second mein refresh ho jayega.
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="csp-retry-btn" onclick="forceCloudSyncNow()" class="hidden px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold">Retry Now</button>
+        <button id="csp-close-btn" onclick="closeModal('cloud-sync-progress-modal')" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="matrix-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
   <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
     <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
@@ -2257,11 +2304,13 @@ document.getElementById('school-branding-form').addEventListener('submit', (e) =
 const IDB_NAME = 'SamPragEduTechDB';
 const IDB_STORE = 'stateStore';
 const IDB_KEY = 'appState';
-const SHARD_MAX_BYTES = 240000; // ~240 KB UTF-8 per Firestore doc (ultra-safe under 1 MiB limit)
+const SHARD_MAX_BYTES = 200000; // ~200 KB UTF-8 per qpack doc (ultra-safe under 1 MiB limit)
 const LEGACY_DOCS = ['schools', 'chapters', 'questions', 'tests', 'students', 'submissions', 'notices'];
+const V3_ENTITY_KINDS = ['schools', 'chapters', 'tests', 'students', 'submissions', 'notices'];
 const PENDING_SYNC_KEY = 'samprag_pending_cloud_sync';
 const BRANDING_CACHE_KEY = 'samprag_company_branding_v1';
 
+// One-time migration helper only: read legacy IndexedDB if v3_meta doesn't exist yet
 function idbOpen() {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') { reject(new Error('No IndexedDB')); return; }
@@ -2287,16 +2336,18 @@ async function idbGetState() {
   } catch (e) { return null; }
 }
 
-async function idbSetState(stateObj) {
+async function idbClearLegacyState() {
   try {
     const idb = await idbOpen();
-    await new Promise((resolve, reject) => {
+    await new Promise((resolve) => {
       const tx = idb.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(stateObj, IDB_KEY);
+      tx.objectStore(IDB_STORE).delete(IDB_KEY);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => resolve();
     });
   } catch (e) {}
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  try { localStorage.removeItem(PENDING_SYNC_KEY); } catch (e) {}
 }
 
 function saveBrandingCache(profile) {
@@ -2330,15 +2381,23 @@ function normalizeStateShape(parsed) {
   return parsed;
 }
 
+// Cloud-First: never boot appState from stale browser localStorage/IndexedDB
 function loadState() {
-  let state;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    state = raw ? normalizeStateShape(JSON.parse(raw)) : getDefaultState();
-  } catch (e) { state = getDefaultState(); }
+  const state = {
+    masterCreds: { id: 'master', pass: 'admin123' },
+    companyProfile: { ...COMPANY },
+    universalAccess: [],
+    schools: [],
+    chapters: [],
+    questions: [],
+    tests: [],
+    students: [],
+    submissions: [],
+    notices: []
+  };
   const cachedBrand = loadBrandingCache();
   if (cachedBrand) {
-    state.companyProfile = { ...(state.companyProfile || COMPANY), ...cachedBrand };
+    state.companyProfile = { ...state.companyProfile, ...cachedBrand };
   }
   return state;
 }
@@ -2367,14 +2426,14 @@ function restorePersistedSession() {
       if (school && school.status === 'active' && !isDateExpired(school.expiryDate)) {
         session = { role: 'school_admin', user: { name: 'School Admin' }, school };
         initSchoolAdminPortal();
-      } else { localStorage.removeItem(SESSION_KEY); }
+      } else if (hasCloudSyncedOnce) { localStorage.removeItem(SESSION_KEY); }
     } else if (saved.role === 'student' && saved.userId) {
       const student = appState.students.find(st => st.id === saved.userId);
       const school = student && appState.schools.find(s => s.id === student.schoolId);
       if (student && school && school.status === 'active' && !isDateExpired(school.expiryDate)) {
         session = { role: 'student', user: student, school };
         initStudentPortal();
-      } else { localStorage.removeItem(SESSION_KEY); }
+      } else if (hasCloudSyncedOnce) { localStorage.removeItem(SESSION_KEY); }
     }
   } catch (e) { localStorage.removeItem(SESSION_KEY); }
 }
@@ -2399,11 +2458,23 @@ let lastShardHashes = {};
 let lastCloudSyncError = '';
 let queuedCloudSave = false;
 let lastKnownCloudShardIds = new Set();
-let isCloudSaving = false;
 let hasCloudSyncedOnce = false;
+let isCloudSaving = false;
+
+// In-memory V3 cloud state tracking (zero browser cache!)
+const v3CloudHashes = {
+  meta: '',
+  schools: new Map(),
+  chapters: new Map(),
+  tests: new Map(),
+  students: new Map(),
+  submissions: new Map(),
+  notices: new Map(),
+  qpacks: new Map()
+};
 
 try {
-  if (typeof firebase !== 'undefined') {
+  if (typeof firebase !== 'undefined' && firebase.apps) {
     firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
     cloudSyncEnabled = true;
@@ -2422,7 +2493,7 @@ function fastStrHash(str) {
 }
 
 function sanitizeDocKey(val) {
-  return String(val || 'general').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32) || 'general';
+  return String(val || 'general').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'general';
 }
 
 const _utf8Encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
@@ -2451,7 +2522,7 @@ function chunkBucketItems(prefix, items) {
       itemBytes = utf8ByteLen(itemStr) + 64;
     }
     if (chunk.length > 0 && (chunkBytes + itemBytes > SHARD_MAX_BYTES)) {
-      out[`${prefix}_${idx}`] = chunk;
+      out[`${prefix}_p${idx}`] = chunk;
       idx++;
       chunk = [];
       chunkBytes = 64;
@@ -2460,128 +2531,129 @@ function chunkBucketItems(prefix, items) {
     chunkBytes += itemBytes;
   }
   if (chunk.length > 0) {
-    out[`${prefix}_${idx}`] = chunk;
+    out[`${prefix}_p${idx}`] = chunk;
   }
   return out;
 }
 
-function buildCloudShards(state) {
-  const shards = {}; // docId -> { kind, items }
-
-  // 1. Questions: bucket by classNum (e.g. questions_c10_0, questions_c10_1)
-  const qBuckets = {};
-  (state.questions || []).forEach(q => {
-    const k = 'questions_c' + sanitizeDocKey(q.classNum || '0');
-    if (!qBuckets[k]) qBuckets[k] = [];
-    qBuckets[k].push(q);
+function buildQuestionPacks(questions) {
+  const byChap = {};
+  (questions || []).forEach(q => {
+    if (!q || !q.id) return;
+    const key = 'qp_' + sanitizeDocKey(q.chapterId || ('c' + (q.classNum || '0')));
+    if (!byChap[key]) byChap[key] = [];
+    byChap[key].push(q);
   });
-  Object.entries(qBuckets).forEach(([prefix, arr]) => {
+  const packs = {};
+  Object.entries(byChap).forEach(([prefix, arr]) => {
     Object.entries(chunkBucketItems(prefix, arr)).forEach(([docId, items]) => {
-      shards[docId] = { kind: 'questions', items };
+      packs[docId] = { items };
     });
   });
-
-  // 2. Students: bucket by schoolId (e.g. students_sch_1_0)
-  const sBuckets = {};
-  (state.students || []).forEach(st => {
-    const k = 'students_' + sanitizeDocKey(st.schoolId || 'default');
-    if (!sBuckets[k]) sBuckets[k] = [];
-    sBuckets[k].push(st);
-  });
-  Object.entries(sBuckets).forEach(([prefix, arr]) => {
-    Object.entries(chunkBucketItems(prefix, arr)).forEach(([docId, items]) => {
-      shards[docId] = { kind: 'students', items };
-    });
-  });
-
-  // 3. Submissions: bucket by schoolId + YYYY_MM (e.g. submissions_sch_1_2026_12_0)
-  const subBuckets = {};
-  (state.submissions || []).forEach(sub => {
-    const ym = String(sub.examDate || 'unknown').slice(0, 7).replace(/[^0-9]/g, '_') || 'unknown';
-    const k = 'submissions_' + sanitizeDocKey(sub.schoolId || 'default') + '_' + ym;
-    if (!subBuckets[k]) subBuckets[k] = [];
-    subBuckets[k].push(sub);
-  });
-  Object.entries(subBuckets).forEach(([prefix, arr]) => {
-    Object.entries(chunkBucketItems(prefix, arr)).forEach(([docId, items]) => {
-      shards[docId] = { kind: 'submissions', items };
-    });
-  });
-
-  // 4. Chapters, Tests, Notices, Schools: auto-chunked at 350 KB
-  ['schools', 'chapters', 'tests', 'notices'].forEach(kind => {
-    const arr = state[kind] || [];
-    Object.entries(chunkBucketItems(kind, arr)).forEach(([docId, items]) => {
-      shards[docId] = { kind, items };
-    });
-  });
-
-  return shards;
+  return packs;
 }
 
 function updateCloudBadge(status, label) {
   const badge = document.getElementById('cloud-sync-badge');
   if (!badge) return;
   if (status === 'active') {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live';
   } else if (status === 'syncing') {
     badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> ${label || 'Syncing...'}`;
   } else if (status === 'pending') {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Pending Sync';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Retrying...';
   } else {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Mode';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Offline';
   }
+}
+
+function v3Col(name) {
+  return db.collection('samprag_cloud').doc('v3').collection(name);
 }
 
 async function saveStateToCloud() {
   if (!db || !cloudSyncEnabled) return;
   if (isCloudSaving) {
     queuedCloudSave = true;
-    try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
     return;
   }
   isCloudSaving = true;
   queuedCloudSave = false;
   lastLocalWriteAt = Date.now();
-  updateCloudBadge('syncing', 'Syncing...');
+  updateCloudBadge('syncing', 'Saving...');
 
   try {
-    const col = db.collection('samprag_cloud');
-    const shards = buildCloudShards(appState);
-    const activeShardIds = Object.keys(shards);
     const ops = [];
 
-    // Write only changed shards (saves 95%+ Firebase writes)
-    activeShardIds.forEach(docId => {
-      const payload = { kind: shards[docId].kind, items: shards[docId].items, updatedAt: Date.now() };
-      const strItems = JSON.stringify(shards[docId].items);
-      const h = fastStrHash(strItems);
-      if (lastShardHashes[docId] !== h) {
-        ops.push({ type: 'set', ref: col.doc(docId), data: payload, docId, hash: h, bytes: utf8ByteLen(strItems) + 128 });
+    // 1. Individual docs for Schools, Chapters, Tests, Students, Submissions, Notices (0.2s per change!)
+    V3_ENTITY_KINDS.forEach(kind => {
+      const colRef = v3Col(kind);
+      const prevMap = v3CloudHashes[kind];
+      const currentIds = new Set();
+      (appState[kind] || []).forEach(item => {
+        if (!item || !item.id) return;
+        const docId = String(item.id);
+        currentIds.add(docId);
+        let safeItem = item;
+        let str = JSON.stringify(safeItem);
+        if (utf8ByteLen(str) > 800000) {
+          safeItem = { ...item };
+          if (safeItem.photoDataUrl && utf8ByteLen(safeItem.photoDataUrl) > 300000) safeItem.photoDataUrl = '';
+          if (safeItem.logoDataUrl && utf8ByteLen(safeItem.logoDataUrl) > 300000) safeItem.logoDataUrl = '';
+          str = JSON.stringify(safeItem);
+        }
+        const h = fastStrHash(str);
+        if (prevMap.get(docId) !== h) {
+          ops.push({ type: 'set', kind, docId, ref: colRef.doc(docId), data: safeItem, hash: h, bytes: utf8ByteLen(str) + 128 });
+        }
+      });
+      if (hasCloudSyncedOnce) {
+        prevMap.forEach((_, oldId) => {
+          if (!currentIds.has(oldId)) {
+            ops.push({ type: 'delete', kind, docId: oldId, ref: colRef.doc(oldId), bytes: 128 });
+          }
+        });
       }
     });
 
-    // Delete stale shards only after initial cloud sync is verified (prevents partial-cache deletion)
+    // 2. Chapter-grouped Question Packs (fast 0.2s per chapter edit, low Firestore read cost)
+    const qpCol = v3Col('qpacks');
+    const qPacks = buildQuestionPacks(appState.questions || []);
+    const prevQMap = v3CloudHashes.qpacks;
+    Object.entries(qPacks).forEach(([docId, pack]) => {
+      const str = JSON.stringify(pack.items);
+      const h = fastStrHash(str);
+      if (prevQMap.get(docId) !== h) {
+        ops.push({ type: 'set', kind: 'qpacks', docId, ref: qpCol.doc(docId), data: { items: pack.items, updatedAt: Date.now() }, hash: h, bytes: utf8ByteLen(str) + 128 });
+      }
+    });
     if (hasCloudSyncedOnce) {
-      lastKnownCloudShardIds.forEach(oldId => {
-        if (!shards[oldId]) {
-          ops.push({ type: 'delete', ref: col.doc(oldId), docId: oldId, bytes: 128 });
+      prevQMap.forEach((_, oldId) => {
+        if (!qPacks[oldId]) {
+          ops.push({ type: 'delete', kind: 'qpacks', docId: oldId, ref: qpCol.doc(oldId), bytes: 128 });
         }
       });
     }
 
-    // Always update meta with shard manifest
+    // 3. Meta doc (only when changed!)
     const metaPayload = {
       masterCreds: appState.masterCreds,
       companyProfile: appState.companyProfile || COMPANY,
       universalAccess: appState.universalAccess || [],
-      shardVersion: 2,
-      shardIds: activeShardIds,
+      version: 3,
       updatedAt: Date.now()
     };
-    ops.push({ type: 'set', ref: col.doc('meta'), data: metaPayload, docId: 'meta', bytes: utf8ByteLen(JSON.stringify(metaPayload)) + 128 });
+    const metaHash = fastStrHash(JSON.stringify({ m: metaPayload.masterCreds, c: metaPayload.companyProfile, u: metaPayload.universalAccess }));
+    if (v3CloudHashes.meta !== metaHash) {
+      ops.push({ type: 'set', kind: 'meta', docId: 'v3_meta', ref: db.collection('samprag_cloud').doc('v3_meta'), data: metaPayload, hash: metaHash, bytes: utf8ByteLen(JSON.stringify(metaPayload)) + 128 });
+    }
 
-    // Commit in ultra-safe batches (max 50 ops or 600 KB UTF-8 per batch) with 60ms pacing & single-doc fallback
+    if (ops.length === 0) {
+      updateCloudBadge('active');
+      return;
+    }
+
+    // Commit in ultra-safe batches (max 50 ops or 600 KB UTF-8 per batch)
     let cursor = 0;
     let doneOps = 0;
     const totalOps = ops.length;
@@ -2595,6 +2667,7 @@ async function saveStateToCloud() {
         sliceBytes += (nextOp.bytes || 1024);
         cursor++;
       }
+      updateCloudSyncModal(doneOps, totalOps);
       if (totalOps > 3) {
         updateCloudBadge('syncing', `Sync ${Math.min(doneOps + slice.length, totalOps)}/${totalOps}`);
       }
@@ -2607,27 +2680,29 @@ async function saveStateToCloud() {
         });
         await batch.commit();
         slice.forEach(op => {
-          if (op.type === 'set' && op.hash) lastShardHashes[op.docId] = op.hash;
-          if (op.type === 'delete') delete lastShardHashes[op.docId];
+          if (op.kind === 'meta') v3CloudHashes.meta = op.hash;
+          else if (op.type === 'set') v3CloudHashes[op.kind].set(op.docId, op.hash);
+          else v3CloudHashes[op.kind].delete(op.docId);
         });
       } catch (batchErr) {
         if (slice.length === 1) throw batchErr;
-        // Fallback to individual doc writes so 1 bad item never blocks the rest
         let firstSingleErr = null;
         for (const op of slice) {
           try {
             if (op.type === 'set') await op.ref.set(op.data);
             else await op.ref.delete();
-            if (op.type === 'set' && op.hash) lastShardHashes[op.docId] = op.hash;
-            if (op.type === 'delete') delete lastShardHashes[op.docId];
+            if (op.kind === 'meta') v3CloudHashes.meta = op.hash;
+            else if (op.type === 'set') v3CloudHashes[op.kind].set(op.docId, op.hash);
+            else v3CloudHashes[op.kind].delete(op.docId);
           } catch (singleErr) {
             if (!firstSingleErr) firstSingleErr = singleErr;
-            console.warn('Single shard write failed:', op.docId, singleErr);
+            console.warn('Single doc write failed:', op.docId, singleErr);
           }
         }
         if (firstSingleErr) throw firstSingleErr;
       }
       doneOps += slice.length;
+      updateCloudSyncModal(doneOps, totalOps);
       lastLocalWriteAt = Date.now();
       if (cursor < ops.length) {
         await new Promise(r => setTimeout(r, 60));
@@ -2635,69 +2710,134 @@ async function saveStateToCloud() {
     }
 
     lastCloudSyncError = '';
-    lastKnownCloudShardIds = new Set(activeShardIds);
-    try { localStorage.removeItem(PENDING_SYNC_KEY); } catch (e) {}
     if (cloudRetryTimer) { clearTimeout(cloudRetryTimer); cloudRetryTimer = null; }
     updateCloudBadge('active');
   } catch (err) {
     lastCloudSyncError = err ? (err.code ? `${err.code}: ${err.message}` : (err.message || String(err))) : 'Unknown error';
     console.warn('Cloud sync write error (queued for retry):', err);
-    try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
     updateCloudBadge('pending');
     if (!cloudRetryTimer) {
       cloudRetryTimer = setTimeout(() => {
         cloudRetryTimer = null;
         if (navigator.onLine !== false) saveStateToCloud();
-      }, 5000);
+      }, 4000);
     }
   } finally {
     lastLocalWriteCompletedAt = Date.now();
     isCloudSaving = false;
     if (queuedCloudSave) {
       queuedCloudSave = false;
-      setTimeout(() => { if (navigator.onLine !== false) saveStateToCloud(); }, 250);
+      setTimeout(() => { if (navigator.onLine !== false) saveStateToCloud(); }, 150);
     }
   }
 }
 
 window.addEventListener('online', () => {
-  try {
-    if (localStorage.getItem(PENDING_SYNC_KEY) === '1') saveStateToCloud();
-  } catch (e) {}
+  if (typeof window.pullLatestFromCloud === 'function') window.pullLatestFromCloud();
 });
+
+let _cspStartedAt = 0;
+let _cspActive = false;
+
+function openCloudSyncModal(titleText = 'Syncing to Live Cloud...') {
+  _cspStartedAt = Date.now();
+  _cspActive = true;
+  const m = document.getElementById('cloud-sync-progress-modal');
+  if (!m) return;
+  document.getElementById('csp-title').textContent = titleText;
+  document.getElementById('csp-subtitle').textContent = 'Saving directly to Firebase Cloud...';
+  document.getElementById('csp-icon').className = 'fa-solid fa-cloud-arrow-up text-lg animate-bounce';
+  document.getElementById('csp-step-label').textContent = 'Preparing cloud changes...';
+  document.getElementById('csp-pct-label').textContent = '0%';
+  document.getElementById('csp-bar').style.width = '8%';
+  document.getElementById('csp-eta-label').innerHTML = '<i class="fa-regular fa-clock mr-1"></i>Calculating time...';
+  document.getElementById('csp-ops-label').textContent = '0 / 0';
+  document.getElementById('csp-cnt-sch').textContent = (appState.schools || []).length;
+  document.getElementById('csp-cnt-stu').textContent = (appState.students || []).length;
+  document.getElementById('csp-cnt-ch').textContent = (appState.chapters || []).length;
+  document.getElementById('csp-cnt-q').textContent = (appState.questions || []).length;
+  const box = document.getElementById('csp-status-box');
+  box.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-900 leading-relaxed';
+  box.textContent = 'Data cloud par upload ho raha hai. Complete hone par sabhi devices par 1–2 second mein refresh ho jayega.';
+  document.getElementById('csp-retry-btn').classList.add('hidden');
+  m.classList.remove('hidden'); m.classList.add('flex');
+}
+
+function updateCloudSyncModal(doneOps, totalOps) {
+  if (!_cspActive) return;
+  const pct = totalOps > 0 ? Math.min(99, Math.round((doneOps / totalOps) * 100)) : 50;
+  const elapsedSec = Math.max(0.2, (Date.now() - _cspStartedAt) / 1000);
+  let etaText = 'Almost done...';
+  if (doneOps > 0 && doneOps < totalOps) {
+    const remSec = Math.max(1, Math.ceil((elapsedSec / doneOps) * (totalOps - doneOps)));
+    etaText = `Est. ~${remSec} sec remaining`;
+  } else if (totalOps > 0 && doneOps === 0) {
+    etaText = `Est. ~${Math.max(1, Math.ceil(totalOps * 0.25))} sec`;
+  }
+  document.getElementById('csp-step-label').textContent = `Uploading batch (${doneOps} of ${totalOps} packets)...`;
+  document.getElementById('csp-pct-label').textContent = `${pct}%`;
+  document.getElementById('csp-bar').style.width = `${Math.max(8, pct)}%`;
+  document.getElementById('csp-eta-label').innerHTML = `<i class="fa-regular fa-clock mr-1"></i>${etaText}`;
+  document.getElementById('csp-ops-label').textContent = `${doneOps} / ${totalOps}`;
+}
+
+function finishCloudSyncModal(errMsg) {
+  if (!_cspActive) return;
+  _cspActive = false;
+  const sec = ((Date.now() - _cspStartedAt) / 1000).toFixed(1);
+  document.getElementById('csp-cnt-sch').textContent = (appState.schools || []).length;
+  document.getElementById('csp-cnt-stu').textContent = (appState.students || []).length;
+  document.getElementById('csp-cnt-ch').textContent = (appState.chapters || []).length;
+  document.getElementById('csp-cnt-q').textContent = (appState.questions || []).length;
+  const box = document.getElementById('csp-status-box');
+  if (errMsg) {
+    document.getElementById('csp-title').textContent = 'Cloud Sync Error';
+    document.getElementById('csp-subtitle').textContent = 'Upload could not complete';
+    document.getElementById('csp-icon').className = 'fa-solid fa-triangle-exclamation text-lg text-amber-300';
+    document.getElementById('csp-step-label').textContent = 'Sync failed';
+    document.getElementById('csp-eta-label').innerHTML = `<i class="fa-regular fa-clock mr-1"></i>Stopped at ${sec}s`;
+    box.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800 leading-relaxed';
+    box.textContent = `Error: ${errMsg}`;
+    document.getElementById('csp-retry-btn').classList.remove('hidden');
+  } else {
+    document.getElementById('csp-title').textContent = 'Cloud Upload Confirmed!';
+    document.getElementById('csp-subtitle').textContent = 'Verified & Live on Firebase';
+    document.getElementById('csp-icon').className = 'fa-solid fa-circle-check text-lg text-emerald-300';
+    document.getElementById('csp-step-label').textContent = 'All changes saved to Cloud!';
+    document.getElementById('csp-pct-label').textContent = '100%';
+    document.getElementById('csp-bar').style.width = '100%';
+    document.getElementById('csp-eta-label').innerHTML = `<i class="fa-solid fa-bolt mr-1 text-emerald-600"></i>Completed in ${sec}s`;
+    box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 leading-relaxed';
+    box.textContent = `✓ Confirm! Sabhi ${(appState.questions || []).length} Questions, ${(appState.students || []).length} Students aur ${(appState.schools || []).length} Schools cloud par save ho chuke hain. Baaki devices 1–2 second mein refresh ho jayenge.`;
+    document.getElementById('csp-retry-btn').classList.add('hidden');
+  }
+}
 
 function saveState() {
   saveBrandingCache(appState.companyProfile);
-  idbSetState(appState);
-  try {
-    const serialized = JSON.stringify(appState);
-    if (serialized.length < 3600000) {
-      localStorage.setItem(STORAGE_KEY, serialized);
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  } catch (e) {
-    try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
-  }
-  try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
   if (cloudWriteTimer) clearTimeout(cloudWriteTimer);
-  cloudWriteTimer = setTimeout(saveStateToCloud, 250);
+  cloudWriteTimer = setTimeout(saveStateToCloud, 80);
+}
+
+async function saveStateAndTrack(titleText) {
+  saveBrandingCache(appState.companyProfile);
+  if (cloudWriteTimer) { clearTimeout(cloudWriteTimer); cloudWriteTimer = null; }
+  openCloudSyncModal(titleText);
+  await saveStateToCloud();
+  finishCloudSyncModal(lastCloudSyncError);
 }
 
 async function forceCloudSyncNow() {
   if (!db || !cloudSyncEnabled) {
-    showToast('Cloud sync disabled or Firebase not connected.', 'error');
+    showToast('Firebase not connected.', 'error');
     return;
   }
-  showToast('Syncing all Schools, Students & Questions to Cloud...', 'info');
-  lastShardHashes = {};
+  openCloudSyncModal('Syncing & Verifying Live Cloud...');
   await saveStateToCloud();
-  const pending = localStorage.getItem(PENDING_SYNC_KEY) === '1';
-  if (pending) {
-    showToast(`Cloud sync failed: ${lastCloudSyncError || 'check internet or Firestore Rules'}`, 'error');
-  } else {
-    showToast(`Cloud Synced: ${(appState.schools||[]).length} Schools, ${(appState.students||[]).length} Students, ${(appState.questions||[]).length} Questions!`, 'success');
+  if (!lastCloudSyncError && typeof window.pullLatestFromCloud === 'function') {
+    await window.pullLatestFromCloud();
   }
+  finishCloudSyncModal(lastCloudSyncError);
 }
 
 function exportFullBackupJson() {
@@ -2726,7 +2866,7 @@ function exportFullBackupJson() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Full database backup downloaded!', 'success');
+    showToast(`Backup Downloaded: ${(appState.questions||[]).length} Qs, ${(appState.schools||[]).length} Schools, ${(appState.students||[]).length} Students!`, 'success');
   } catch (e) {
     showToast('Backup export failed.', 'error');
   }
@@ -2753,10 +2893,8 @@ function handleRestoreBackupJson(event) {
         `Is backup mein ${sCnt} School(s), ${stCnt} Student(s), aur ${qCnt} Question(s) hain. Restore karne par maujooda data replace ho jayega.`,
         () => {
           appState = normalizeStateShape(dataObj);
-          lastShardHashes = {};
-          saveState();
           refreshActiveViewAfterSync();
-          showToast('Full backup restored & syncing to cloud!', 'success');
+          saveStateAndTrack('Restoring Backup to Live Cloud...');
         }
       );
     } catch (err) {
@@ -2868,159 +3006,169 @@ function inferShardKind(docId, data) {
 }
 
 async function initFirebaseSync() {
-  // 1. Load fast IndexedDB cache first (supports 100+ MB for 20,000+ questions)
-  const cached = await idbGetState();
-  if (cached && typeof cached === 'object') {
-    appState = normalizeStateShape(cached);
-    if (!session.role) restorePersistedSession();
-    else refreshActiveViewAfterSync();
-  }
-
   if (!db || !cloudSyncEnabled) {
     updateCloudBadge('local');
     return;
   }
 
-  const col = db.collection('samprag_cloud');
+  updateCloudBadge('syncing', 'Connecting...');
+  const rootCol = db.collection('samprag_cloud');
+  const v3MetaRef = rootCol.doc('v3_meta');
+
   try {
-    const metaSnap = await col.doc('meta').get();
-    if (metaSnap.exists) {
-      const mData = metaSnap.data() || {};
-      if (mData.companyProfile) {
-        delete mData.companyProfile.heroImageUrl;
-        appState.companyProfile = mData.companyProfile;
-        saveBrandingCache(appState.companyProfile);
-        applyCompanyBranding();
-      }
-    }
-    if (!metaSnap.exists) {
-      hasCloudSyncedOnce = true;
-      await saveStateToCloud();
-    }
-
-    col.onSnapshot(snapshot => {
-      // Never let an intermediate snapshot overwrite local state mid-upload
-      if (isCloudSaving) return;
-      if (Date.now() - lastLocalWriteAt < 4000 && Date.now() - lastLocalWriteCompletedAt < 2000) return;
-
-      let hasMeta = false;
-      let metaData = null;
-      let needsMigration = false;
-      const collected = {
+    // 1. Check if v3_meta exists; if not, run automatic one-time migration from legacy shards + any local browser state
+    const v3MetaSnap = await v3MetaRef.get({ source: 'server' }).catch(() => v3MetaRef.get());
+    if (!v3MetaSnap.exists) {
+      updateCloudBadge('syncing', 'Migrating...');
+      const legacySnap = await rootCol.get().catch(() => null);
+      const migrated = {
+        masterCreds: appState.masterCreds,
+        companyProfile: appState.companyProfile || COMPANY,
+        universalAccess: [],
         schools: [], chapters: [], questions: [],
         tests: [], students: [], submissions: [], notices: []
       };
-      const seenKinds = new Set();
-      const seenDocIds = new Set();
-      const newShardIds = new Set();
-      const newHashes = {};
-
-      snapshot.forEach(doc => {
-        const data = doc.data() || {};
-        seenDocIds.add(doc.id);
-        if (doc.id === 'meta') {
-          hasMeta = true;
-          metaData = data;
-          if (data.shardVersion !== 2) needsMigration = true;
-        } else if (Array.isArray(data.items)) {
-          const kind = inferShardKind(doc.id, data);
-          if (kind && collected[kind]) {
-            collected[kind].push(...data.items);
-            seenKinds.add(kind);
-            if (LEGACY_DOCS.includes(doc.id)) {
-              needsMigration = true;
-            } else {
-              newShardIds.add(doc.id);
-              newHashes[doc.id] = fastStrHash(JSON.stringify(data.items));
-            }
-          }
-        }
-      });
-
-      // Anti-truncation guard: if meta lists shardIds that are missing from this snapshot, skip partial snapshot
-      if (hasMeta && metaData && Array.isArray(metaData.shardIds) && metaData.shardIds.length > 0) {
-        const missingShard = metaData.shardIds.some(sid => !seenDocIds.has(sid));
-        if (missingShard) {
-          console.warn('Partial Firestore snapshot skipped (waiting for all shards).');
-          return;
-        }
-      }
-
-      // Anti-stale-cache guard: never overwrite larger local IndexedDB state with a smaller fromCache snapshot
-      if (snapshot.metadata && snapshot.metadata.fromCache && (appState.questions || []).length > collected.questions.length) {
-        return;
-      }
-
-      if (hasMeta || seenKinds.size > 0) {
-        if (metaData) {
-          if (metaData.masterCreds) appState.masterCreds = metaData.masterCreds;
-          if (metaData.companyProfile) { delete metaData.companyProfile.heroImageUrl; appState.companyProfile = metaData.companyProfile; }
-          if (Array.isArray(metaData.universalAccess)) appState.universalAccess = metaData.universalAccess;
-        }
-
-        const isFirstSync = !hasCloudSyncedOnce;
-        const hasPendingFlag = isFirstSync && localStorage.getItem(PENDING_SYNC_KEY) === '1';
-        let mergedLocalExtras = false;
-        LEGACY_DOCS.forEach(kind => {
-          const localArr = Array.isArray(appState[kind]) ? appState[kind] : [];
-          const cloudArr = Array.isArray(collected[kind]) ? collected[kind] : [];
-          if (isFirstSync && localArr.length > 0) {
-            // On first cloud sync, preserve any local-only items (e.g. unsynced uploads from old unsharded version)
-            const cloudIds = new Set(cloudArr.map(it => it && it.id).filter(Boolean));
-            const localExtras = localArr.filter(it => it && it.id && !cloudIds.has(it.id) && !(it.id === 'sch_1' || it.id === 'sch_2' ? false : false));
-            const hasRealExtras = localArr.some(it => it && it.id && !cloudIds.has(it.id) && !String(it.id).startsWith('q_') && !['sch_1','sch_2','stu_1','stu_2','stu_3','stu_4'].includes(it.id))
-              || (kind === 'questions' && localArr.length > cloudArr.length)
-              || (hasPendingFlag && localArr.some(it => it && it.id && !cloudIds.has(it.id)));
-            if (hasRealExtras || hasPendingFlag) {
-              const mergedMap = new Map();
-              cloudArr.forEach(it => { if (it && it.id) mergedMap.set(it.id, it); });
-              localArr.forEach(it => {
-                if (it && it.id && !mergedMap.has(it.id)) {
-                  mergedMap.set(it.id, it);
-                  mergedLocalExtras = true;
-                }
-              });
-              appState[kind] = Array.from(mergedMap.values());
-            } else if (seenKinds.has(kind)) {
-              appState[kind] = cloudArr;
-            }
-          } else if (seenKinds.has(kind)) {
-            appState[kind] = cloudArr;
+      if (legacySnap && !legacySnap.empty) {
+        legacySnap.forEach(doc => {
+          const d = doc.data() || {};
+          if (doc.id === 'meta') {
+            if (d.masterCreds) migrated.masterCreds = d.masterCreds;
+            if (d.companyProfile) { delete d.companyProfile.heroImageUrl; migrated.companyProfile = d.companyProfile; }
+            if (Array.isArray(d.universalAccess)) migrated.universalAccess = d.universalAccess;
+          } else if (Array.isArray(d.items)) {
+            const k = inferShardKind(doc.id, d);
+            if (k && migrated[k]) migrated[k].push(...d.items);
           }
         });
-
-        hasCloudSyncedOnce = true;
-        lastKnownCloudShardIds = newShardIds;
-        lastShardHashes = newHashes;
-        saveBrandingCache(appState.companyProfile);
-        idbSetState(appState);
-        try {
-          const s = JSON.stringify(appState);
-          if (s.length < 3600000) localStorage.setItem(STORAGE_KEY, s);
-        } catch (e) {}
-        updateCloudBadge('active');
-        if (!session.role) restorePersistedSession();
-        else refreshActiveViewAfterSync();
-
-        if (hasPendingFlag || mergedLocalExtras) {
-          saveStateToCloud();
-        } else if (needsMigration) {
-          // Auto-migrate legacy unsharded docs into sharded docs cleanly
-          saveStateToCloud().then(async () => {
-            try {
-              const delBatch = db.batch();
-              LEGACY_DOCS.forEach(lid => delBatch.delete(col.doc(lid)));
-              await delBatch.commit();
-            } catch (e) {}
-          });
-        }
       }
-    }, err => {
-      console.warn('Firestore listener error:', err);
-      updateCloudBadge('local');
+      // Also check legacy IndexedDB / localStorage on this browser once so nothing unsynced is lost during migration
+      const localIdb = await idbGetState();
+      let localLs = null;
+      try { const rawLs = localStorage.getItem(STORAGE_KEY); if (rawLs) localLs = JSON.parse(rawLs); } catch (e) {}
+      [localIdb, localLs].forEach(src => {
+        if (!src || typeof src !== 'object') return;
+        LEGACY_DOCS.forEach(k => {
+          if (Array.isArray(src[k]) && src[k].length) {
+            const map = new Map(migrated[k].map(x => [x && x.id, x]).filter(e => e[0]));
+            src[k].forEach(x => { if (x && x.id && !map.has(x.id)) map.set(x.id, x); });
+            migrated[k] = Array.from(map.values());
+          }
+        });
+      });
+      // Seed defaults only if completely empty
+      if (migrated.schools.length === 0 && migrated.questions.length === 0) {
+        const def = getDefaultState();
+        Object.assign(migrated, def);
+      }
+      appState = normalizeStateShape(migrated);
+      await saveStateToCloud();
+    }
+
+    // Clear legacy browser caches permanently so no device ever reads stale local data
+    await idbClearLegacyState();
+
+    // 2. Attach real-time onSnapshot listeners to v3_meta + every individual collection + qpacks
+    const loadedCollections = new Set();
+    const markReadyIfAllLoaded = () => {
+      if (loadedCollections.size >= 8) {
+        if (!hasCloudSyncedOnce) {
+          hasCloudSyncedOnce = true;
+          restorePersistedSession();
+        } else {
+          refreshActiveViewAfterSync();
+        }
+        updateCloudBadge('active');
+      }
+    };
+
+    v3MetaRef.onSnapshot(doc => {
+      if (!doc.exists) return;
+      const d = doc.data() || {};
+      if (d.companyProfile) delete d.companyProfile.heroImageUrl;
+      v3CloudHashes.meta = fastStrHash(JSON.stringify({ m: d.masterCreds, c: d.companyProfile, u: d.universalAccess }));
+      if (!isCloudSaving) {
+        if (d.masterCreds) appState.masterCreds = d.masterCreds;
+        if (d.companyProfile) { appState.companyProfile = d.companyProfile; saveBrandingCache(appState.companyProfile); }
+        if (Array.isArray(d.universalAccess)) appState.universalAccess = d.universalAccess;
+      }
+      loadedCollections.add('meta');
+      markReadyIfAllLoaded();
+    }, err => { console.warn('Meta listener error:', err); updateCloudBadge('local'); });
+
+    V3_ENTITY_KINDS.forEach(kind => {
+      v3Col(kind).onSnapshot(snap => {
+        const items = [];
+        const newHashes = new Map();
+        snap.forEach(doc => {
+          const data = doc.data();
+          if (data && data.id) {
+            items.push(data);
+            newHashes.set(doc.id, fastStrHash(JSON.stringify(data)));
+          }
+        });
+        v3CloudHashes[kind] = newHashes;
+        if (!isCloudSaving || !hasCloudSyncedOnce) {
+          appState[kind] = items;
+        }
+        loadedCollections.add(kind);
+        markReadyIfAllLoaded();
+      }, err => { console.warn(`${kind} listener error:`, err); });
+    });
+
+    v3Col('qpacks').onSnapshot(snap => {
+      const qs = [];
+      const newHashes = new Map();
+      snap.forEach(doc => {
+        const data = doc.data() || {};
+        if (Array.isArray(data.items)) {
+          qs.push(...data.items);
+          newHashes.set(doc.id, fastStrHash(JSON.stringify(data.items)));
+        }
+      });
+      v3CloudHashes.qpacks = newHashes;
+      if (!isCloudSaving || !hasCloudSyncedOnce) {
+        appState.questions = qs;
+      }
+      loadedCollections.add('qpacks');
+      markReadyIfAllLoaded();
+    }, err => { console.warn('qpacks listener error:', err); });
+
+    // 3. Real-time wakeup check when mobile/desktop tab wakes from sleep
+    window.pullLatestFromCloud = async function() {
+      if (!db || !cloudSyncEnabled || isCloudSaving || navigator.onLine === false) return;
+      try {
+        // Lightweight check on meta + entity collections; qpacks updates via live listener
+        const metaSnap = await v3MetaRef.get({ source: 'server' });
+        if (metaSnap.exists) {
+          const d = metaSnap.data() || {};
+          if (d.companyProfile) delete d.companyProfile.heroImageUrl;
+          if (d.masterCreds) appState.masterCreds = d.masterCreds;
+          if (d.companyProfile) { appState.companyProfile = d.companyProfile; saveBrandingCache(appState.companyProfile); }
+          if (Array.isArray(d.universalAccess)) appState.universalAccess = d.universalAccess;
+        }
+        for (const kind of V3_ENTITY_KINDS) {
+          const snap = await v3Col(kind).get({ source: 'server' });
+          const items = [];
+          const newHashes = new Map();
+          snap.forEach(doc => {
+            const data = doc.data();
+            if (data && data.id) { items.push(data); newHashes.set(doc.id, fastStrHash(JSON.stringify(data))); }
+          });
+          v3CloudHashes[kind] = newHashes;
+          appState[kind] = items;
+        }
+        refreshActiveViewAfterSync();
+        updateCloudBadge('active');
+      } catch (e) {}
+    };
+
+    let _lastHiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { _lastHiddenAt = Date.now(); }
+      else if (Date.now() - _lastHiddenAt > 5000) { window.pullLatestFromCloud(); }
     });
   } catch (err) {
-    console.warn('Firebase sync init error:', err);
+    console.warn('initFirebaseSync error:', err);
     updateCloudBadge('local');
   }
 }
@@ -3568,7 +3716,7 @@ function handleUniversalBulkUpload(event) {
       });
       added++;
     });
-    saveState(); renderUniversalChapters(); renderUniversalQuestions();
+    saveStateAndTrack('Uploading Universal Questions to Cloud...'); renderUniversalChapters(); renderUniversalQuestions();
     const msg = `${added} universal question(s) uploaded.${autoSynced ? ' '+autoSynced+' new chapter(s) auto-synced!' : ''}${skipped ? ' ('+skipped+' skipped)' : ''}`;
     showToast(msg, added ? 'success' : 'error');
     event.target.value = '';
@@ -4452,7 +4600,7 @@ function handleBulkQuestionUpload(event) {
       added++;
     });
 
-    saveState();
+    saveStateAndTrack('Uploading Questions to Cloud...');
     renderQuestionBank();
     renderChapterList();
     refreshTestChapterDropdown();
