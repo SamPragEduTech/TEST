@@ -316,6 +316,9 @@ body.login-screen-active .company-footer { display: none !important; }
           <i class="fa-solid fa-upload text-amber-300"></i><span class="hidden sm:inline">Restore</span>
           <input type="file" id="restore-backup-input" accept=".json" onchange="handleRestoreBackupJson(event)" class="hidden" />
         </label>
+        <button onclick="recoverLegacyCloudData(false)" title="Recover Old Cloud Data" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-clock-rotate-left text-amber-300"></i><span class="hidden sm:inline">Recover Old Data</span>
+        </button>
         <button onclick="openCompanyBrandingModal()" title="Company Branding" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
           <i class="fa-solid fa-building text-emerald-300"></i><span>Branding</span>
         </button>
@@ -3022,8 +3025,7 @@ async function initFirebaseSync() {
   const rootCol = db.collection('samprag_cloud');
   const v3MetaRef = rootCol.doc('v3_meta');
 
-  // Clear legacy browser caches in background so no device ever reads stale local data
-  idbClearLegacyState().catch(() => {});
+  // Legacy browser caches will be cleared ONLY after v3_meta & cloud data are verified
 
   let migrationInProgress = false;
   let brandingRecoveryChecked = false;
@@ -3096,10 +3098,84 @@ async function initFirebaseSync() {
       appState = normalizeStateShape(migrated);
       applyCompanyBranding();
       await saveStateToCloud();
+      await idbClearLegacyState().catch(() => {});
     } finally {
       migrationInProgress = false;
     }
   }
+
+  let legacyAutoRecoveryRan = false;
+  window.recoverLegacyCloudData = async function(isAuto = false) {
+    if (!db || !cloudSyncEnabled) {
+      if (!isAuto) showToast('Firebase not connected.', 'error');
+      return;
+    }
+    if (isAuto && legacyAutoRecoveryRan) return;
+    if (isAuto) legacyAutoRecoveryRan = true;
+    try {
+      const legacySnap = await rootCol.get().catch(() => null);
+      if (!legacySnap || legacySnap.empty) {
+        if (!isAuto) showToast('Koi purana legacy cloud data nahi mila. Agar aapke paas Backup (.json) file hai toh Restore button use karein.', 'info');
+        return;
+      }
+      const found = {
+        masterCreds: null,
+        companyProfile: null,
+        universalAccess: [],
+        schools: [], chapters: [], questions: [],
+        tests: [], students: [], submissions: [], notices: []
+      };
+      legacySnap.forEach(doc => {
+        if (doc.id === 'v3_meta' || doc.id === 'v3') return;
+        const d = doc.data() || {};
+        if (doc.id === 'meta') {
+          if (d.masterCreds) found.masterCreds = d.masterCreds;
+          if (d.companyProfile) { delete d.companyProfile.heroImageUrl; found.companyProfile = d.companyProfile; }
+          if (Array.isArray(d.universalAccess)) found.universalAccess = d.universalAccess;
+        } else if (Array.isArray(d.items)) {
+          const k = inferShardKind(doc.id, d);
+          if (k && found[k]) found[k].push(...d.items);
+        }
+      });
+      const hasLegacyData = found.schools.length > 0 || found.questions.length > 0 || found.students.length > 0 || found.chapters.length > 0;
+      if (!hasLegacyData) {
+        if (!isAuto) showToast('Purana cloud data khali hai. Backup (.json) file se Restore karein.', 'info');
+        return;
+      }
+      // If auto-recovery: only overwrite/merge if V3 currently looks like default demo-only data
+      const v3IsDemoOnly = (appState.questions || []).length <= 20 && (appState.schools || []).every(s => s.id === 'sch_1' || s.id === 'sch_2');
+      if (isAuto && !v3IsDemoOnly) return;
+
+      if (!isAuto) openCloudSyncModal('Recovering Old Cloud Data into V3...');
+      else updateCloudBadge('syncing', 'Recovering Data...');
+
+      if (found.masterCreds) appState.masterCreds = found.masterCreds;
+      if (found.companyProfile) {
+        appState.companyProfile = { ...(appState.companyProfile || COMPANY), ...found.companyProfile };
+        saveBrandingCache(appState.companyProfile);
+        applyCompanyBranding();
+      }
+      if (found.universalAccess.length) {
+        const uSet = new Set([...(appState.universalAccess || []), ...found.universalAccess]);
+        appState.universalAccess = Array.from(uSet);
+      }
+      LEGACY_DOCS.forEach(k => {
+        if (found[k] && found[k].length) {
+          const base = (isAuto && v3IsDemoOnly) ? [] : (appState[k] || []);
+          const map = new Map(base.map(x => [x && x.id, x]).filter(e => e[0]));
+          found[k].forEach(x => { if (x && x.id) map.set(x.id, x); });
+          appState[k] = Array.from(map.values());
+        }
+      });
+      appState = normalizeStateShape(appState);
+      refreshActiveViewAfterSync();
+      await saveStateToCloud();
+      if (!isAuto) finishCloudSyncModal(lastCloudSyncError);
+      else updateCloudBadge('active');
+    } catch (e) {
+      if (!isAuto) finishCloudSyncModal(e && e.message ? e.message : 'Recovery failed');
+    }
+  };
 
   async function recoverBrandingFromLegacyIfNeeded(profile) {
     if (brandingRecoveryChecked) return;
@@ -3185,6 +3261,10 @@ async function initFirebaseSync() {
       }
       loadedCollections.add('qpacks');
       if (hasCloudSyncedOnce) scheduleViewRefresh();
+      if ((appState.questions || []).length <= 20 && (appState.schools || []).every(s => s.id === 'sch_1' || s.id === 'sch_2')) {
+        window.recoverLegacyCloudData(true);
+      }
+      idbClearLegacyState().catch(() => {});
     }, err => { console.warn('qpacks listener error:', err); });
 
     // 2. Real-time wakeup check when mobile/desktop tab wakes from sleep
