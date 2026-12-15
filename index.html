@@ -2341,6 +2341,8 @@ function persistSession() {
     if (!session || !session.role) {
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
       try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      try { if (String(window.name || '').startsWith('SAMPRAG_SESS:')) window.name = ''; } catch (e) {}
+      try { if (location.hash && location.hash.startsWith('#s=')) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
       return;
     }
     const payload = JSON.stringify({
@@ -2350,6 +2352,8 @@ function persistSession() {
     });
     try { localStorage.setItem(SESSION_KEY, payload); } catch (e) {}
     try { sessionStorage.setItem(SESSION_KEY, payload); } catch (e) {}
+    try { window.name = 'SAMPRAG_SESS:' + payload; } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search + '#s=' + encodeURIComponent(payload)); } catch (e) {}
   } catch (e) {}
 }
 
@@ -2358,6 +2362,16 @@ function restorePersistedSession() {
     let raw = null;
     try { raw = localStorage.getItem(SESSION_KEY); } catch (e) {}
     if (!raw) { try { raw = sessionStorage.getItem(SESSION_KEY); } catch (e) {} }
+    if (!raw) {
+      try {
+        if (String(window.name || '').startsWith('SAMPRAG_SESS:')) raw = window.name.slice('SAMPRAG_SESS:'.length);
+      } catch (e) {}
+    }
+    if (!raw) {
+      try {
+        if (location.hash && location.hash.startsWith('#s=')) raw = decodeURIComponent(location.hash.slice(3));
+      } catch (e) {}
+    }
     if (!raw) return;
     const saved = JSON.parse(raw);
     if (!saved || !saved.role) return;
@@ -2771,7 +2785,8 @@ function finishCloudSyncModal(errMsg) {
     document.getElementById('csp-bar').style.width = '100%';
     document.getElementById('csp-eta-label').innerHTML = `<i class="fa-solid fa-bolt mr-1 text-emerald-600"></i>Completed in ${sec}s`;
     box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 leading-relaxed';
-    box.textContent = `✓ Confirm! Sabhi ${(appState.questions || []).length} Questions, ${(appState.students || []).length} Students aur ${(appState.schools || []).length} Schools cloud par save ho chuke hain. Baaki devices 1–2 second mein refresh ho jayenge.`;
+    const vc = lastVerifiedServerCounts || { questions: (appState.questions || []).length, students: (appState.students || []).length, schools: (appState.schools || []).length };
+    box.textContent = `✓ Server Verified! ${vc.questions} Questions, ${vc.students} Students aur ${vc.schools} Schools Firestore server par pukka save ho chuke hain. Baaki devices 1–2 second mein refresh ho jayenge.`;
     document.getElementById('csp-retry-btn').classList.add('hidden');
   }
 }
@@ -2781,20 +2796,29 @@ function saveState() {
   cloudWriteTimer = setTimeout(saveStateToCloud, 40);
 }
 
+let lastVerifiedServerCounts = null;
 async function verifyCloudServerSave() {
+  lastVerifiedServerCounts = null;
   if (!db || !cloudSyncEnabled || lastCloudSyncError) return;
   try {
-    const [metaSnap, schSnap] = await Promise.all([
+    const [metaSnap, schSnap, stuSnap, chSnap, qpSnap] = await Promise.all([
       db.collection('samprag_cloud').doc('v3_meta').get({ source: 'server' }),
-      v3Col('schools').get({ source: 'server' })
+      v3Col('schools').get({ source: 'server' }),
+      v3Col('students').get({ source: 'server' }),
+      v3Col('chapters').get({ source: 'server' }),
+      v3Col('qpacks').get({ source: 'server' })
     ]);
     if (!metaSnap.exists) {
       lastCloudSyncError = 'Server verification failed: v3_meta not found on Firestore server.';
       return;
     }
-    const expectedSchools = (appState.schools || []).length;
-    if (expectedSchools > 0 && schSnap.size === 0) {
-      lastCloudSyncError = 'Server verification failed: Schools could not be verified on Firestore server.';
+    let serverQs = 0;
+    qpSnap.forEach(d => { const data = d.data() || {}; if (Array.isArray(data.items)) serverQs += data.items.length; });
+    lastVerifiedServerCounts = { schools: schSnap.size, students: stuSnap.size, chapters: chSnap.size, questions: serverQs };
+    if ((appState.schools || []).length > 0 && schSnap.size === 0) {
+      lastCloudSyncError = 'Server verification failed: Schools could not be saved to Firestore server.';
+    } else if ((appState.questions || []).length > 0 && serverQs === 0) {
+      lastCloudSyncError = 'Server verification failed: Questions could not be saved to Firestore server.';
     }
   } catch (e) {
     lastCloudSyncError = 'Server verification failed: ' + (e && e.message ? e.message : String(e));
