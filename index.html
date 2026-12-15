@@ -164,17 +164,22 @@ body.login-screen-active .company-footer { display: none !important; }
   (function() {
     try {
       var raw = localStorage.getItem('samprag_company_branding_v1');
-      if (raw) {
-        var b = JSON.parse(raw);
-        var lw = document.getElementById('login-company-logo-wrap');
-        if (lw && b.logoDataUrl) {
-          lw.innerHTML = '<img src="' + b.logoDataUrl + '" alt="Company Logo" class="w-full h-full object-cover" />';
-        }
-        var nw = document.getElementById('login-company-name');
-        if (nw && b.wordmarkDataUrl) {
-          nw.innerHTML = '<img src="' + b.wordmarkDataUrl + '" alt="' + (b.name || 'Header') + '" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />';
-        } else if (nw) {
-          nw.innerHTML = '';
+      var b = raw ? JSON.parse(raw) : null;
+      var lw = document.getElementById('login-company-logo-wrap');
+      if (lw && b && b.logoDataUrl) {
+        lw.innerHTML = '<img src="' + b.logoDataUrl + '" alt="Company Logo" class="w-full h-full object-cover" />';
+      }
+      var nw = document.getElementById('login-company-name');
+      var tw = document.getElementById('login-company-tagline');
+      if (nw && b && b.wordmarkDataUrl) {
+        nw.innerHTML = '<img src="' + b.wordmarkDataUrl + '" alt="' + (b.name || 'SamPrag EduTech') + '" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />';
+        if (tw) tw.classList.add('hidden');
+      } else if (nw) {
+        var cname = (b && b.name) ? b.name : 'SamPrag EduTech';
+        nw.innerHTML = '<span class="text-base sm:text-xl font-extrabold text-white tracking-tight leading-tight truncate block drop-shadow-sm">' + cname.replace(/</g, '&lt;') + '</span>';
+        if (tw) {
+          tw.textContent = (b && b.tagline) ? b.tagline : 'Evaluation & Testing Platform';
+          tw.classList.remove('hidden');
         }
       }
     } catch (e) {}
@@ -2089,9 +2094,11 @@ function applyCompanyBranding() {
   }
   if (nameEl) {
     if (c.wordmarkDataUrl) {
-      nameEl.innerHTML = `<img src="${c.wordmarkDataUrl}" alt="${c.name || 'Header'}" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />`;
+      nameEl.innerHTML = `<img src="${c.wordmarkDataUrl}" alt="${escHtml(c.name || COMPANY.name)}" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />`;
+      if (tagEl) tagEl.classList.add('hidden');
     } else {
-      nameEl.innerHTML = '';
+      nameEl.innerHTML = `<span class="text-base sm:text-xl font-extrabold text-white tracking-tight leading-tight truncate block drop-shadow-sm">${escHtml(c.name || COMPANY.name)}</span>`;
+      if (tagEl) tagEl.classList.remove('hidden');
     }
   }
   if (tagEl) tagEl.textContent = c.tagline || COMPANY.tagline;
@@ -2216,10 +2223,9 @@ document.getElementById('company-branding-form').addEventListener('submit', (e) 
     logoDataUrl: tempCompLogoDataUrl,
     wordmarkDataUrl: tempCompWordmarkDataUrl
   };
-  saveState();
   applyCompanyBranding();
   closeModal('company-branding-modal');
-  showToast('Company logo & main screen details updated!', 'success');
+  saveStateAndTrack('Saving Company Logo & Header to Cloud...');
 });
 
 let tempBrandLogoDataUrl = '';
@@ -2816,7 +2822,7 @@ function finishCloudSyncModal(errMsg) {
 function saveState() {
   saveBrandingCache(appState.companyProfile);
   if (cloudWriteTimer) clearTimeout(cloudWriteTimer);
-  cloudWriteTimer = setTimeout(saveStateToCloud, 80);
+  cloudWriteTimer = setTimeout(saveStateToCloud, 40);
 }
 
 async function saveStateAndTrack(titleText) {
@@ -3011,15 +3017,44 @@ async function initFirebaseSync() {
     return;
   }
 
-  updateCloudBadge('syncing', 'Connecting...');
+  // Keep badge clean & responsive; switch to Live as soon as core meta/schools/students arrive (<0.5s)
+  updateCloudBadge('syncing', 'Syncing...');
   const rootCol = db.collection('samprag_cloud');
   const v3MetaRef = rootCol.doc('v3_meta');
 
-  try {
-    // 1. Check if v3_meta exists; if not, run automatic one-time migration from legacy shards + any local browser state
-    const v3MetaSnap = await v3MetaRef.get({ source: 'server' }).catch(() => v3MetaRef.get());
-    if (!v3MetaSnap.exists) {
-      updateCloudBadge('syncing', 'Migrating...');
+  // Clear legacy browser caches in background so no device ever reads stale local data
+  idbClearLegacyState().catch(() => {});
+
+  let migrationInProgress = false;
+  let brandingRecoveryChecked = false;
+  let viewRefreshTimer = null;
+  const loadedCollections = new Set();
+
+  function scheduleViewRefresh() {
+    if (viewRefreshTimer) clearTimeout(viewRefreshTimer);
+    viewRefreshTimer = setTimeout(() => {
+      viewRefreshTimer = null;
+      refreshActiveViewAfterSync();
+    }, 60);
+  }
+
+  function checkCoreAndFullReadiness() {
+    const coreReady = loadedCollections.has('meta') && loadedCollections.has('schools') && loadedCollections.has('students');
+    if (coreReady && !hasCloudSyncedOnce) {
+      hasCloudSyncedOnce = true;
+      restorePersistedSession();
+      updateCloudBadge('active');
+    } else if (hasCloudSyncedOnce) {
+      scheduleViewRefresh();
+      updateCloudBadge('active');
+    }
+  }
+
+  async function runOneTimeLegacyMigration() {
+    if (migrationInProgress) return;
+    migrationInProgress = true;
+    updateCloudBadge('syncing', 'Migrating...');
+    try {
       const legacySnap = await rootCol.get().catch(() => null);
       const migrated = {
         masterCreds: appState.masterCreds,
@@ -3041,7 +3076,6 @@ async function initFirebaseSync() {
           }
         });
       }
-      // Also check legacy IndexedDB / localStorage on this browser once so nothing unsynced is lost during migration
       const localIdb = await idbGetState();
       let localLs = null;
       try { const rawLs = localStorage.getItem(STORAGE_KEY); if (rawLs) localLs = JSON.parse(rawLs); } catch (e) {}
@@ -3055,44 +3089,64 @@ async function initFirebaseSync() {
           }
         });
       });
-      // Seed defaults only if completely empty
       if (migrated.schools.length === 0 && migrated.questions.length === 0) {
         const def = getDefaultState();
         Object.assign(migrated, def);
       }
       appState = normalizeStateShape(migrated);
+      applyCompanyBranding();
       await saveStateToCloud();
+    } finally {
+      migrationInProgress = false;
     }
+  }
 
-    // Clear legacy browser caches permanently so no device ever reads stale local data
-    await idbClearLegacyState();
-
-    // 2. Attach real-time onSnapshot listeners to v3_meta + every individual collection + qpacks
-    const loadedCollections = new Set();
-    const markReadyIfAllLoaded = () => {
-      if (loadedCollections.size >= 8) {
-        if (!hasCloudSyncedOnce) {
-          hasCloudSyncedOnce = true;
-          restorePersistedSession();
-        } else {
-          refreshActiveViewAfterSync();
-        }
-        updateCloudBadge('active');
+  async function recoverBrandingFromLegacyIfNeeded(profile) {
+    if (brandingRecoveryChecked) return;
+    brandingRecoveryChecked = true;
+    if (profile && profile.logoDataUrl && profile.wordmarkDataUrl) return;
+    try {
+      const legacyMeta = await rootCol.doc('meta').get();
+      if (!legacyMeta.exists) return;
+      const lm = legacyMeta.data() || {};
+      const lp = lm.companyProfile;
+      if (!lp) return;
+      let changed = false;
+      const merged = { ...(profile || COMPANY) };
+      if (!merged.logoDataUrl && lp.logoDataUrl) { merged.logoDataUrl = lp.logoDataUrl; changed = true; }
+      if (!merged.wordmarkDataUrl && lp.wordmarkDataUrl) { merged.wordmarkDataUrl = lp.wordmarkDataUrl; changed = true; }
+      if (!merged.name && lp.name) { merged.name = lp.name; changed = true; }
+      if (changed) {
+        appState.companyProfile = merged;
+        saveBrandingCache(merged);
+        applyCompanyBranding();
+        v3MetaRef.set({ companyProfile: merged, updatedAt: Date.now() }, { merge: true }).catch(() => {});
       }
-    };
+    } catch (e) {}
+  }
 
+  try {
+    // 1. Attach ALL real-time onSnapshot listeners in parallel immediately (zero blocking round-trips!)
     v3MetaRef.onSnapshot(doc => {
-      if (!doc.exists) return;
+      if (!doc.exists) {
+        runOneTimeLegacyMigration();
+        return;
+      }
       const d = doc.data() || {};
       if (d.companyProfile) delete d.companyProfile.heroImageUrl;
       v3CloudHashes.meta = fastStrHash(JSON.stringify({ m: d.masterCreds, c: d.companyProfile, u: d.universalAccess }));
       if (!isCloudSaving) {
         if (d.masterCreds) appState.masterCreds = d.masterCreds;
-        if (d.companyProfile) { appState.companyProfile = d.companyProfile; saveBrandingCache(appState.companyProfile); }
+        if (d.companyProfile) {
+          appState.companyProfile = d.companyProfile;
+          saveBrandingCache(appState.companyProfile);
+          applyCompanyBranding();
+          recoverBrandingFromLegacyIfNeeded(appState.companyProfile);
+        }
         if (Array.isArray(d.universalAccess)) appState.universalAccess = d.universalAccess;
       }
       loadedCollections.add('meta');
-      markReadyIfAllLoaded();
+      checkCoreAndFullReadiness();
     }, err => { console.warn('Meta listener error:', err); updateCloudBadge('local'); });
 
     V3_ENTITY_KINDS.forEach(kind => {
@@ -3111,7 +3165,7 @@ async function initFirebaseSync() {
           appState[kind] = items;
         }
         loadedCollections.add(kind);
-        markReadyIfAllLoaded();
+        checkCoreAndFullReadiness();
       }, err => { console.warn(`${kind} listener error:`, err); });
     });
 
@@ -3130,24 +3184,30 @@ async function initFirebaseSync() {
         appState.questions = qs;
       }
       loadedCollections.add('qpacks');
-      markReadyIfAllLoaded();
+      if (hasCloudSyncedOnce) scheduleViewRefresh();
     }, err => { console.warn('qpacks listener error:', err); });
 
-    // 3. Real-time wakeup check when mobile/desktop tab wakes from sleep
+    // 2. Real-time wakeup check when mobile/desktop tab wakes from sleep
     window.pullLatestFromCloud = async function() {
       if (!db || !cloudSyncEnabled || isCloudSaving || navigator.onLine === false) return;
       try {
-        // Lightweight check on meta + entity collections; qpacks updates via live listener
-        const metaSnap = await v3MetaRef.get({ source: 'server' });
+        const [metaSnap, ...entitySnaps] = await Promise.all([
+          v3MetaRef.get({ source: 'server' }),
+          ...V3_ENTITY_KINDS.map(kind => v3Col(kind).get({ source: 'server' }))
+        ]);
         if (metaSnap.exists) {
           const d = metaSnap.data() || {};
           if (d.companyProfile) delete d.companyProfile.heroImageUrl;
           if (d.masterCreds) appState.masterCreds = d.masterCreds;
-          if (d.companyProfile) { appState.companyProfile = d.companyProfile; saveBrandingCache(appState.companyProfile); }
+          if (d.companyProfile) {
+            appState.companyProfile = d.companyProfile;
+            saveBrandingCache(appState.companyProfile);
+            applyCompanyBranding();
+          }
           if (Array.isArray(d.universalAccess)) appState.universalAccess = d.universalAccess;
         }
-        for (const kind of V3_ENTITY_KINDS) {
-          const snap = await v3Col(kind).get({ source: 'server' });
+        V3_ENTITY_KINDS.forEach((kind, idx) => {
+          const snap = entitySnaps[idx];
           const items = [];
           const newHashes = new Map();
           snap.forEach(doc => {
@@ -3156,7 +3216,7 @@ async function initFirebaseSync() {
           });
           v3CloudHashes[kind] = newHashes;
           appState[kind] = items;
-        }
+        });
         refreshActiveViewAfterSync();
         updateCloudBadge('active');
       } catch (e) {}
@@ -3165,7 +3225,7 @@ async function initFirebaseSync() {
     let _lastHiddenAt = 0;
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { _lastHiddenAt = Date.now(); }
-      else if (Date.now() - _lastHiddenAt > 5000) { window.pullLatestFromCloud(); }
+      else if (Date.now() - _lastHiddenAt > 2000) { window.pullLatestFromCloud(); }
     });
   } catch (err) {
     console.warn('initFirebaseSync error:', err);
