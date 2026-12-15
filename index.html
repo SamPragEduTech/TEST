@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -314,7 +313,7 @@ body.login-screen-active .company-footer { display: none !important; }
         </button>
         <label title="Restore Backup (.json)" class="cursor-pointer px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
           <i class="fa-solid fa-upload text-amber-300"></i><span class="hidden sm:inline">Restore</span>
-          <input type="file" id="restore-backup-input" accept=".json" onchange="handleRestoreBackupJson(event)" class="hidden" />
+          <input type="file" id="restore-backup-input" accept=".json,application/json,text/plain,*/*" onchange="handleRestoreBackupJson(event)" class="hidden" />
         </label>
         <button onclick="recoverLegacyCloudData(false)" title="Recover Old Cloud Data" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
           <i class="fa-solid fa-clock-rotate-left text-amber-300"></i><span class="hidden sm:inline">Recover Old Data</span>
@@ -2386,7 +2385,7 @@ function normalizeStateShape(parsed) {
   if (!parsed.companyProfile) parsed.companyProfile = { ...COMPANY };
   if (parsed.companyProfile.heroImageUrl) delete parsed.companyProfile.heroImageUrl;
   if (!Array.isArray(parsed.universalAccess)) parsed.universalAccess = [];
-  if (!parsed.masterCreds) parsed.masterCreds = getDefaultState().masterCreds;
+  if (!parsed.masterCreds || !parsed.masterCreds.id || !parsed.masterCreds.pass) parsed.masterCreds = { id: 'master', pass: 'admin123' };
   return parsed;
 }
 
@@ -2580,8 +2579,19 @@ function v3Col(name) {
   return db.collection('samprag_cloud').doc('v3').collection(name);
 }
 
+function safeFirestoreDocId(id) {
+  return String(id || ('doc_' + Date.now())).replace(/[\/]+/g, '_').slice(0, 180);
+}
+
+function sanitizeForFirestore(obj) {
+  try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return obj; }
+}
+
 async function saveStateToCloud() {
-  if (!db || !cloudSyncEnabled) return;
+  if (!db || !cloudSyncEnabled) {
+    lastCloudSyncError = 'Firebase database not connected.';
+    return;
+  }
   if (isCloudSaving) {
     queuedCloudSave = true;
     return;
@@ -2601,12 +2611,12 @@ async function saveStateToCloud() {
       const currentIds = new Set();
       (appState[kind] || []).forEach(item => {
         if (!item || !item.id) return;
-        const docId = String(item.id);
+        const docId = safeFirestoreDocId(item.id);
         currentIds.add(docId);
-        let safeItem = item;
+        let safeItem = sanitizeForFirestore(item);
         let str = JSON.stringify(safeItem);
         if (utf8ByteLen(str) > 800000) {
-          safeItem = { ...item };
+          safeItem = { ...safeItem };
           if (safeItem.photoDataUrl && utf8ByteLen(safeItem.photoDataUrl) > 300000) safeItem.photoDataUrl = '';
           if (safeItem.logoDataUrl && utf8ByteLen(safeItem.logoDataUrl) > 300000) safeItem.logoDataUrl = '';
           str = JSON.stringify(safeItem);
@@ -2633,7 +2643,8 @@ async function saveStateToCloud() {
       const str = JSON.stringify(pack.items);
       const h = fastStrHash(str);
       if (prevQMap.get(docId) !== h) {
-        ops.push({ type: 'set', kind: 'qpacks', docId, ref: qpCol.doc(docId), data: { items: pack.items, updatedAt: Date.now() }, hash: h, bytes: utf8ByteLen(str) + 128 });
+        const cleanDocId = safeFirestoreDocId(docId);
+        ops.push({ type: 'set', kind: 'qpacks', docId: cleanDocId, ref: qpCol.doc(cleanDocId), data: sanitizeForFirestore({ items: pack.items, updatedAt: Date.now() }), hash: h, bytes: utf8ByteLen(str) + 128 });
       }
     });
     if (hasCloudSyncedOnce) {
@@ -2654,7 +2665,7 @@ async function saveStateToCloud() {
     };
     const metaHash = fastStrHash(JSON.stringify({ m: metaPayload.masterCreds, c: metaPayload.companyProfile, u: metaPayload.universalAccess }));
     if (v3CloudHashes.meta !== metaHash) {
-      ops.push({ type: 'set', kind: 'meta', docId: 'v3_meta', ref: db.collection('samprag_cloud').doc('v3_meta'), data: metaPayload, hash: metaHash, bytes: utf8ByteLen(JSON.stringify(metaPayload)) + 128 });
+      ops.unshift({ type: 'set', kind: 'meta', docId: 'v3_meta', ref: db.collection('samprag_cloud').doc('v3_meta'), data: sanitizeForFirestore(metaPayload), hash: metaHash, bytes: utf8ByteLen(JSON.stringify(metaPayload)) + 128 });
     }
 
     if (ops.length === 0) {
@@ -2832,6 +2843,11 @@ async function saveStateAndTrack(titleText) {
   saveBrandingCache(appState.companyProfile);
   if (cloudWriteTimer) { clearTimeout(cloudWriteTimer); cloudWriteTimer = null; }
   openCloudSyncModal(titleText);
+  let waitGuard = 0;
+  while (isCloudSaving && waitGuard < 150) {
+    await new Promise(r => setTimeout(r, 100));
+    waitGuard++;
+  }
   await saveStateToCloud();
   finishCloudSyncModal(lastCloudSyncError);
 }
@@ -2882,16 +2898,24 @@ function exportFullBackupJson() {
 }
 
 function handleRestoreBackupJson(event) {
-  const file = event.target.files[0];
+  const file = event.target && event.target.files ? event.target.files[0] : null;
   if (!file) return;
+  showToast('Reading backup file...', 'info');
   const reader = new FileReader();
+  reader.onerror = () => {
+    showToast('Backup file padhne mein error aaya.', 'error');
+    if (event.target) event.target.value = '';
+  };
   reader.onload = (e) => {
     try {
-      const parsed = JSON.parse(e.target.result);
+      let text = String(e.target.result || '');
+      if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+      const parsed = JSON.parse(text);
       const dataObj = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
-      if (!dataObj || (!Array.isArray(dataObj.schools) && !Array.isArray(dataObj.questions))) {
+      const hasAny = dataObj && (Array.isArray(dataObj.schools) || Array.isArray(dataObj.questions) || Array.isArray(dataObj.students) || Array.isArray(dataObj.chapters));
+      if (!hasAny) {
         showToast('Invalid SamPrag backup JSON file.', 'error');
-        event.target.value = '';
+        if (event.target) event.target.value = '';
         return;
       }
       const qCnt = (dataObj.questions || []).length;
@@ -2900,16 +2924,20 @@ function handleRestoreBackupJson(event) {
       openConfirm(
         'Restore Full Backup?',
         `Is backup mein ${sCnt} School(s), ${stCnt} Student(s), aur ${qCnt} Question(s) hain. Restore karne par maujooda data replace ho jayega.`,
-        () => {
+        async () => {
           appState = normalizeStateShape(dataObj);
+          // Clear hash cache so every restored item is guaranteed to write to V3 Cloud
+          v3CloudHashes.meta = '';
+          V3_ENTITY_KINDS.forEach(k => v3CloudHashes[k].clear());
+          v3CloudHashes.qpacks.clear();
           refreshActiveViewAfterSync();
-          saveStateAndTrack('Restoring Backup to Live Cloud...');
+          await saveStateAndTrack('Restoring Backup to Live Cloud...');
         }
       );
     } catch (err) {
-      showToast('Could not read JSON backup file.', 'error');
+      showToast('Could not read JSON backup file: ' + (err && err.message ? err.message : ''), 'error');
     }
-    event.target.value = '';
+    if (event.target) event.target.value = '';
   };
   reader.readAsText(file, 'UTF-8');
 }
