@@ -155,7 +155,7 @@ body.login-screen-active .company-footer { display: none !important; }
     <div class="flex items-center gap-2 shrink-0">
       <span id="login-company-highlight" class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-white bg-white/15 border border-white/25 px-3 py-1 rounded-full font-semibold backdrop-blur-sm">Cloud Evaluation Suite</span>
       <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs text-white bg-[#03236b]/75 border border-white/40 px-2.5 sm:px-3 py-1 rounded-full font-semibold shadow-sm backdrop-blur-sm">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Active
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active
       </span>
     </div>
   </header>
@@ -300,8 +300,8 @@ body.login-screen-active .company-footer { display: none !important; }
         </button>
       </nav>
       <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="forceCloudSyncNow()" title="Push Local Data to Firebase Cloud" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-cloud-arrow-up text-emerald-300"></i><span class="hidden sm:inline">Sync Cloud</span>
+        <button onclick="forceCloudSyncNow()" title="Force Refresh & Save to Firebase Cloud" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-cloud-arrow-up text-emerald-300"></i><span class="hidden sm:inline">Cloud Live</span>
         </button>
         <button onclick="exportFullBackupJson()" title="Download Full Backup (JSON)" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
           <i class="fa-solid fa-download text-sky-300"></i><span class="hidden sm:inline">Backup</span>
@@ -1229,16 +1229,16 @@ body.login-screen-active .company-footer { display: none !important; }
                 <button type="button" id="qb-scope-toggle" onclick="toggleQbScope()" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-[#124bc9] text-xs font-bold transition hidden">
                   <i class="fa-solid fa-layer-group mr-1"></i>Show All Chapters
                 </button>
-                <select id="qb-filter-class" onchange="renderQuestionBank()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+                <select id="qb-filter-class" onchange="qbShowAllScope=true; renderQuestionBank()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
                   <option value="ALL">All Classes</option>
                 </select>
-                <select id="qb-filter-subject" onchange="renderQuestionBank()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+                <select id="qb-filter-subject" onchange="qbShowAllScope=true; renderQuestionBank()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
                   <option value="ALL">All Subjects</option>
                   <option value="Mathematics">Mathematics</option><option value="Science">Science</option>
                   <option value="Social Science">Social Science</option><option value="English">English</option>
                   <option value="Hindi">Hindi</option><option value="Computer Science">Computer Science</option>
                 </select>
-                <select id="qb-filter-publication" onchange="renderQuestionBank()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+                <select id="qb-filter-publication" onchange="qbShowAllScope=true; renderQuestionBank()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
                   <option value="ALL">All Publications</option>
                   <option value="NCERT">NCERT / SCERT</option>
                   <option value="Bharti Bhawan">Bharti Bhawan</option>
@@ -2330,17 +2330,32 @@ function normalizeStateShape(parsed) {
   return parsed;
 }
 
-function loadState() {
-  let state;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    state = raw ? normalizeStateShape(JSON.parse(raw)) : getDefaultState();
-  } catch (e) { state = getDefaultState(); }
+function getEmptyCloudState() {
   const cachedBrand = loadBrandingCache();
-  if (cachedBrand) {
-    state.companyProfile = { ...(state.companyProfile || COMPANY), ...cachedBrand };
-  }
-  return state;
+  return {
+    masterCreds: { id: 'master', pass: 'admin123' },
+    companyProfile: cachedBrand ? { ...COMPANY, ...cachedBrand } : { ...COMPANY },
+    universalAccess: [],
+    schools: [],
+    chapters: [],
+    questions: [],
+    tests: [],
+    students: [],
+    submissions: [],
+    notices: []
+  };
+}
+
+function clearLegacyLocalCaches() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  try { localStorage.removeItem(PENDING_SYNC_KEY); } catch (e) {}
+  try {
+    if (typeof indexedDB !== 'undefined') indexedDB.deleteDatabase(IDB_NAME);
+  } catch (e) {}
+}
+
+function loadState() {
+  return getEmptyCloudState();
 }
 
 function persistSession() {
@@ -2525,11 +2540,9 @@ function updateCloudBadge(status, label) {
   if (status === 'active') {
     badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active';
   } else if (status === 'syncing') {
-    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> ${label || 'Syncing...'}`;
-  } else if (status === 'pending') {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Pending Sync';
+    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> ${label || 'Saving...'}`;
   } else {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Mode';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline';
   }
 }
 
@@ -2537,7 +2550,6 @@ async function saveStateToCloud() {
   if (!db || !cloudSyncEnabled) return;
   if (isCloudSaving) {
     queuedCloudSave = true;
-    try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
     return;
   }
   isCloudSaving = true;
@@ -2561,11 +2573,16 @@ async function saveStateToCloud() {
       }
     });
 
-    // Delete stale shards only after initial cloud sync is verified (prevents partial-cache deletion)
+    // Delete stale shards only after initial cloud sync is verified
     if (hasCloudSyncedOnce) {
       lastKnownCloudShardIds.forEach(oldId => {
         if (!shards[oldId]) {
           ops.push({ type: 'delete', ref: col.doc(oldId), docId: oldId, bytes: 128 });
+        }
+      });
+      LEGACY_DOCS.forEach(lid => {
+        if (lastKnownCloudShardIds.has(lid)) {
+          ops.push({ type: 'delete', ref: col.doc(lid), docId: lid, bytes: 128 });
         }
       });
     }
@@ -2641,9 +2658,9 @@ async function saveStateToCloud() {
     updateCloudBadge('active');
   } catch (err) {
     lastCloudSyncError = err ? (err.code ? `${err.code}: ${err.message}` : (err.message || String(err))) : 'Unknown error';
-    console.warn('Cloud sync write error (queued for retry):', err);
-    try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
-    updateCloudBadge('pending');
+    console.warn('Cloud write error:', err);
+    updateCloudBadge('local');
+    showToast(`Cloud save failed: ${lastCloudSyncError}`, 'error');
     if (!cloudRetryTimer) {
       cloudRetryTimer = setTimeout(() => {
         cloudRetryTimer = null;
@@ -2661,27 +2678,35 @@ async function saveStateToCloud() {
 }
 
 window.addEventListener('online', () => {
-  try {
-    if (localStorage.getItem(PENDING_SYNC_KEY) === '1') saveStateToCloud();
-  } catch (e) {}
+  if (queuedCloudSave) saveStateToCloud();
 });
 
 function saveState() {
   saveBrandingCache(appState.companyProfile);
-  idbSetState(appState);
-  try {
-    const serialized = JSON.stringify(appState);
-    if (serialized.length < 3600000) {
-      localStorage.setItem(STORAGE_KEY, serialized);
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  } catch (e) {
-    try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+  if (!db || !cloudSyncEnabled) {
+    showToast('Cloud connection unavailable. Changes could not be saved.', 'error');
+    return;
   }
-  try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch (e) {}
+  if (!hasCloudSyncedOnce) {
+    showToast('Please wait for Cloud data to finish loading.', 'warning');
+    return;
+  }
   if (cloudWriteTimer) clearTimeout(cloudWriteTimer);
-  cloudWriteTimer = setTimeout(saveStateToCloud, 250);
+  cloudWriteTimer = setTimeout(saveStateToCloud, 200);
+}
+
+function saveStateImmediate() {
+  saveBrandingCache(appState.companyProfile);
+  if (!db || !cloudSyncEnabled) {
+    showToast('Cloud connection unavailable. Changes could not be saved.', 'error');
+    return Promise.resolve();
+  }
+  if (!hasCloudSyncedOnce) {
+    showToast('Please wait for Cloud data to finish loading.', 'warning');
+    return Promise.resolve();
+  }
+  if (cloudWriteTimer) { clearTimeout(cloudWriteTimer); cloudWriteTimer = null; }
+  return saveStateToCloud();
 }
 
 async function forceCloudSyncNow() {
@@ -2692,11 +2717,10 @@ async function forceCloudSyncNow() {
   showToast('Syncing all Schools, Students & Questions to Cloud...', 'info');
   lastShardHashes = {};
   await saveStateToCloud();
-  const pending = localStorage.getItem(PENDING_SYNC_KEY) === '1';
-  if (pending) {
-    showToast(`Cloud sync failed: ${lastCloudSyncError || 'check internet or Firestore Rules'}`, 'error');
+  if (lastCloudSyncError) {
+    showToast(`Cloud save failed: ${lastCloudSyncError || 'check internet or Firestore Rules'}`, 'error');
   } else {
-    showToast(`Cloud Synced: ${(appState.schools||[]).length} Schools, ${(appState.students||[]).length} Students, ${(appState.questions||[]).length} Questions!`, 'success');
+    showToast(`Cloud Live: ${(appState.schools||[]).length} Schools, ${(appState.students||[]).length} Students, ${(appState.questions||[]).length} Questions!`, 'success');
   }
 }
 
@@ -2868,13 +2892,8 @@ function inferShardKind(docId, data) {
 }
 
 async function initFirebaseSync() {
-  // 1. Load fast IndexedDB cache first (supports 100+ MB for 20,000+ questions)
-  const cached = await idbGetState();
-  if (cached && typeof cached === 'object') {
-    appState = normalizeStateShape(cached);
-    if (!session.role) restorePersistedSession();
-    else refreshActiveViewAfterSync();
-  }
+  // 100% Cloud-Only Mode: clear any old localStorage / IndexedDB database caches
+  clearLegacyLocalCaches();
 
   if (!db || !cloudSyncEnabled) {
     updateCloudBadge('local');
@@ -2883,34 +2902,18 @@ async function initFirebaseSync() {
 
   const col = db.collection('samprag_cloud');
   try {
-    const metaSnap = await col.doc('meta').get();
-    if (metaSnap.exists) {
-      const mData = metaSnap.data() || {};
-      if (mData.companyProfile) {
-        delete mData.companyProfile.heroImageUrl;
-        appState.companyProfile = mData.companyProfile;
-        saveBrandingCache(appState.companyProfile);
-        applyCompanyBranding();
-      }
-    }
-    if (!metaSnap.exists) {
-      hasCloudSyncedOnce = true;
-      await saveStateToCloud();
-    }
-
-    col.onSnapshot(snapshot => {
-      // Never let an intermediate snapshot overwrite local state mid-upload
+    const applyCloudSnapshot = (snapshot) => {
+      // Avoid overwriting in-memory state mid-write
       if (isCloudSaving) return;
-      if (Date.now() - lastLocalWriteAt < 4000 && Date.now() - lastLocalWriteCompletedAt < 2000) return;
+      if (Date.now() - lastLocalWriteAt < 3000 && Date.now() - lastLocalWriteCompletedAt < 1500) return;
 
       let hasMeta = false;
       let metaData = null;
-      let needsMigration = false;
+      const legacyDocsToClean = [];
       const collected = {
         schools: [], chapters: [], questions: [],
         tests: [], students: [], submissions: [], notices: []
       };
-      const seenKinds = new Set();
       const seenDocIds = new Set();
       const newShardIds = new Set();
       const newHashes = {};
@@ -2921,15 +2924,16 @@ async function initFirebaseSync() {
         if (doc.id === 'meta') {
           hasMeta = true;
           metaData = data;
-          if (data.shardVersion !== 2) needsMigration = true;
         } else if (Array.isArray(data.items)) {
           const kind = inferShardKind(doc.id, data);
           if (kind && collected[kind]) {
-            collected[kind].push(...data.items);
-            seenKinds.add(kind);
             if (LEGACY_DOCS.includes(doc.id)) {
-              needsMigration = true;
+              legacyDocsToClean.push(doc.id);
+              if (!metaData || metaData.shardVersion !== 2) {
+                collected[kind].push(...data.items);
+              }
             } else {
+              collected[kind].push(...data.items);
               newShardIds.add(doc.id);
               newHashes[doc.id] = fastStrHash(JSON.stringify(data.items));
             }
@@ -2937,85 +2941,71 @@ async function initFirebaseSync() {
         }
       });
 
-      // Anti-truncation guard: if meta lists shardIds that are missing from this snapshot, skip partial snapshot
-      if (hasMeta && metaData && Array.isArray(metaData.shardIds) && metaData.shardIds.length > 0) {
+      // Only skip partial snapshot if it came from local cache; on live server snapshot always proceed so UI never sticks on "Loading Cloud..."
+      const isFromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+      if (isFromCache && hasMeta && metaData && Array.isArray(metaData.shardIds) && metaData.shardIds.length > 0) {
         const missingShard = metaData.shardIds.some(sid => !seenDocIds.has(sid));
         if (missingShard) {
-          console.warn('Partial Firestore snapshot skipped (waiting for all shards).');
+          console.warn('Waiting for live server shards...');
           return;
         }
       }
 
-      // Anti-stale-cache guard: never overwrite larger local IndexedDB state with a smaller fromCache snapshot
-      if (snapshot.metadata && snapshot.metadata.fromCache && (appState.questions || []).length > collected.questions.length) {
+      if (!hasMeta && snapshot.empty) {
+        // Brand-new empty Firestore collection: initialize once cleanly
+        hasCloudSyncedOnce = true;
+        updateCloudBadge('active');
         return;
       }
 
-      if (hasMeta || seenKinds.size > 0) {
-        if (metaData) {
-          if (metaData.masterCreds) appState.masterCreds = metaData.masterCreds;
-          if (metaData.companyProfile) { delete metaData.companyProfile.heroImageUrl; appState.companyProfile = metaData.companyProfile; }
-          if (Array.isArray(metaData.universalAccess)) appState.universalAccess = metaData.universalAccess;
+      if (metaData) {
+        if (metaData.masterCreds) appState.masterCreds = metaData.masterCreds;
+        if (metaData.companyProfile) {
+          delete metaData.companyProfile.heroImageUrl;
+          appState.companyProfile = metaData.companyProfile;
         }
-
-        const isFirstSync = !hasCloudSyncedOnce;
-        const hasPendingFlag = isFirstSync && localStorage.getItem(PENDING_SYNC_KEY) === '1';
-        let mergedLocalExtras = false;
-        LEGACY_DOCS.forEach(kind => {
-          const localArr = Array.isArray(appState[kind]) ? appState[kind] : [];
-          const cloudArr = Array.isArray(collected[kind]) ? collected[kind] : [];
-          if (isFirstSync && localArr.length > 0) {
-            // On first cloud sync, preserve any local-only items (e.g. unsynced uploads from old unsharded version)
-            const cloudIds = new Set(cloudArr.map(it => it && it.id).filter(Boolean));
-            const localExtras = localArr.filter(it => it && it.id && !cloudIds.has(it.id) && !(it.id === 'sch_1' || it.id === 'sch_2' ? false : false));
-            const hasRealExtras = localArr.some(it => it && it.id && !cloudIds.has(it.id) && !String(it.id).startsWith('q_') && !['sch_1','sch_2','stu_1','stu_2','stu_3','stu_4'].includes(it.id))
-              || (kind === 'questions' && localArr.length > cloudArr.length)
-              || (hasPendingFlag && localArr.some(it => it && it.id && !cloudIds.has(it.id)));
-            if (hasRealExtras || hasPendingFlag) {
-              const mergedMap = new Map();
-              cloudArr.forEach(it => { if (it && it.id) mergedMap.set(it.id, it); });
-              localArr.forEach(it => {
-                if (it && it.id && !mergedMap.has(it.id)) {
-                  mergedMap.set(it.id, it);
-                  mergedLocalExtras = true;
-                }
-              });
-              appState[kind] = Array.from(mergedMap.values());
-            } else if (seenKinds.has(kind)) {
-              appState[kind] = cloudArr;
-            }
-          } else if (seenKinds.has(kind)) {
-            appState[kind] = cloudArr;
-          }
-        });
-
-        hasCloudSyncedOnce = true;
-        lastKnownCloudShardIds = newShardIds;
-        lastShardHashes = newHashes;
-        saveBrandingCache(appState.companyProfile);
-        idbSetState(appState);
-        try {
-          const s = JSON.stringify(appState);
-          if (s.length < 3600000) localStorage.setItem(STORAGE_KEY, s);
-        } catch (e) {}
-        updateCloudBadge('active');
-        if (!session.role) restorePersistedSession();
-        else refreshActiveViewAfterSync();
-
-        if (hasPendingFlag || mergedLocalExtras) {
-          saveStateToCloud();
-        } else if (needsMigration) {
-          // Auto-migrate legacy unsharded docs into sharded docs cleanly
-          saveStateToCloud().then(async () => {
-            try {
-              const delBatch = db.batch();
-              LEGACY_DOCS.forEach(lid => delBatch.delete(col.doc(lid)));
-              await delBatch.commit();
-            } catch (e) {}
-          });
-        }
+        if (Array.isArray(metaData.universalAccess)) appState.universalAccess = metaData.universalAccess;
       }
-    }, err => {
+
+      // Authoritatively replace & deduplicate all collections directly from Cloud
+      LEGACY_DOCS.forEach(kind => {
+        const rawArr = collected[kind] || [];
+        const dedup = new Map();
+        const noId = [];
+        for (let i = 0; i < rawArr.length; i++) {
+          const it = rawArr[i];
+          if (it && it.id) {
+            if (!dedup.has(it.id)) dedup.set(it.id, it);
+          } else if (it) {
+            noId.push(it);
+          }
+        }
+        appState[kind] = Array.from(dedup.values()).concat(noId);
+      });
+
+      hasCloudSyncedOnce = true;
+      lastKnownCloudShardIds = newShardIds;
+      lastShardHashes = newHashes;
+      saveBrandingCache(appState.companyProfile);
+      updateCloudBadge('active');
+      processAutoReleaseTimers();
+      if (!session.role) restorePersistedSession();
+      else refreshActiveViewAfterSync();
+
+      // Clean up any leftover legacy unsharded Firestore docs so deleted items never reappear
+      if (legacyDocsToClean.length && metaData && metaData.shardVersion === 2) {
+        const delBatch = db.batch();
+        legacyDocsToClean.forEach(lid => delBatch.delete(col.doc(lid)));
+        delBatch.commit().catch(() => {});
+      }
+    };
+
+    // Fetch live cloud data immediately once, then keep real-time listener active quietly
+    col.get({ source: 'server' }).then(applyCloudSnapshot).catch(() => {
+      col.get().then(applyCloudSnapshot).catch(() => updateCloudBadge('local'));
+    });
+
+    col.onSnapshot(applyCloudSnapshot, err => {
       console.warn('Firestore listener error:', err);
       updateCloudBadge('local');
     });
@@ -3269,12 +3259,11 @@ function switchMasterTab(tab) {
 
 function hasUniversalAccess(schoolId, classNum, subject, publication) {
   const grants = appState.universalAccess || [];
-  const pub = String(publication || 'NCERT').toLowerCase();
   return grants.some(g =>
     g.schoolId === schoolId &&
-    (g.classNum === 'ALL' || String(g.classNum) === String(classNum)) &&
-    (g.subject === 'ALL' || g.subject.toLowerCase() === String(subject || '').toLowerCase()) &&
-    (!g.publication || g.publication === 'ALL' || g.publication.toLowerCase() === pub)
+    (g.classNum === 'ALL' || normalizeClassKey(g.classNum) === normalizeClassKey(classNum)) &&
+    (g.subject === 'ALL' || normalizeSubjectKey(g.subject) === normalizeSubjectKey(subject)) &&
+    (!g.publication || g.publication === 'ALL' || normalizePubKey(g.publication) === normalizePubKey(publication))
   );
 }
 
@@ -3333,11 +3322,29 @@ function revokeUniversalAccess(grantId) {
 }
 
 function normalizePubKey(val) {
-  const s = String(val || 'NCERT').trim().toLowerCase();
+  const s = String(val || 'NCERT').trim().toLowerCase().replace(/\s+/g, ' ');
   if (s === 'abc' || s === 'abc publication') return 'abc';
   if (s === 'alok' || s === 'alok prakashan') return 'alok';
-  if (s === 'ncert' || s === 'ncert / scert' || s === 'scert') return 'ncert';
+  if (s === 'ncert' || s === 'ncert / scert' || s === 'scert' || s === 'ncert/scert') return 'ncert';
+  if (s === 'kc sinha' || s === 'k.c. sinha' || s === 'k c sinha') return 'k.c. sinha';
+  if (s === 'bharti bhawan' || s === 'bharati bhawan') return 'bharti bhawan';
   return s;
+}
+
+function normalizeSubjectKey(val) {
+  const s = String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (['math', 'maths', 'mathematics', 'ganit', 'गणित'].includes(s)) return 'mathematics';
+  if (['sci', 'science', 'vigyan', 'विज्ञान'].includes(s)) return 'science';
+  if (['sst', 's.st', 's.st.', 'social', 'social science', 'social studies', 'samajik vigyan', 'सामाजिक विज्ञान'].includes(s)) return 'social science';
+  if (['eng', 'english', 'अंग्रेजी'].includes(s)) return 'english';
+  if (['hin', 'hindi', 'हिंदी', 'हिन्दी'].includes(s)) return 'hindi';
+  if (['cs', 'comp', 'computer', 'computer science', 'it'].includes(s)) return 'computer science';
+  return s;
+}
+
+function normalizeClassKey(val) {
+  const m = String(val || '').trim().match(/\d+/);
+  return m ? String(parseInt(m[0], 10)) : String(val || '').trim().toLowerCase();
 }
 
 function syncUniversalFilterSubSubjects(prefix) {
@@ -3370,9 +3377,9 @@ function renderUniversalChapters() {
 
   let chapters = allChapters;
   if (fPub !== 'ALL') chapters = chapters.filter(c => normalizePubKey(c.publication) === normalizePubKey(fPub));
-  if (fCls !== 'ALL') chapters = chapters.filter(c => String(c.classNum) === String(fCls));
-  if (fSubj !== 'ALL') chapters = chapters.filter(c => c.subject === fSubj);
-  if (fSubSubj !== 'ALL') chapters = chapters.filter(c => (c.subSubject || '') === fSubSubj);
+  if (fCls !== 'ALL') chapters = chapters.filter(c => normalizeClassKey(c.classNum) === normalizeClassKey(fCls));
+  if (fSubj !== 'ALL') chapters = chapters.filter(c => normalizeSubjectKey(c.subject) === normalizeSubjectKey(fSubj));
+  if (fSubSubj !== 'ALL') chapters = chapters.filter(c => String(c.subSubject || '').trim().toLowerCase() === String(fSubSubj).trim().toLowerCase());
 
   const container = document.getElementById('u-chapter-list');
   if (!chapters.length) {
@@ -3599,9 +3606,9 @@ function renderUniversalQuestions(keepPage = false) {
   const subSubj = document.getElementById('u-qb-filter-subsubject')?.value || 'ALL';
   const pub = document.getElementById('u-qb-filter-publication')?.value || 'ALL';
   let list = appState.questions.filter(q => q.schoolId === 'UNIVERSAL');
-  if (cls !== 'ALL') list = list.filter(q => String(q.classNum) === String(cls));
-  if (subj !== 'ALL') list = list.filter(q => q.subject === subj);
-  if (subSubj !== 'ALL') list = list.filter(q => (q.subSubject || '') === subSubj);
+  if (cls !== 'ALL') list = list.filter(q => normalizeClassKey(q.classNum) === normalizeClassKey(cls));
+  if (subj !== 'ALL') list = list.filter(q => normalizeSubjectKey(q.subject) === normalizeSubjectKey(subj));
+  if (subSubj !== 'ALL') list = list.filter(q => String(q.subSubject || '').trim().toLowerCase() === String(subSubj).trim().toLowerCase());
   if (pub !== 'ALL') list = list.filter(q => normalizePubKey(q.publication) === normalizePubKey(pub));
   document.getElementById('u-qb-count-label').textContent = `Total ${list.length} universal question(s) uploaded`;
   const container = document.getElementById('u-questions-list');
@@ -3758,7 +3765,7 @@ function deleteSchool(schoolId) {
     appState.questions = appState.questions.filter(q => q.schoolId !== schoolId);
     appState.chapters = appState.chapters.filter(c => c.schoolId !== schoolId);
     appState.submissions = appState.submissions.filter(sub => sub.schoolId !== schoolId);
-    saveState(); renderMasterDashboard();
+    saveStateImmediate(); renderMasterDashboard();
     showToast('School deleted permanently.', 'success');
   });
 }
@@ -3886,7 +3893,7 @@ function renderSchoolDashboard() {
           </div>
           <div>
             <h4 class="text-xs sm:text-sm font-extrabold text-[#041e5c] line-clamp-1">${t.title}</h4>
-            <p class="text-[11px] text-slate-500 font-medium line-clamp-1 mt-0.5">Class ${t.classNum} · ${t.subject} · ${t.chapter}</p>
+            <p class="text-[11px] text-slate-500 font-medium line-clamp-1 mt-0.5">Class ${t.classNum} · ${t.subject} · ${t.chapter} · <span class="text-[#0a3ca8] font-bold">${getTestPublication(t)}</span></p>
           </div>
           <div class="pt-2 border-t border-blue-100 flex items-center justify-between gap-2">
             <span class="text-[10px] font-bold ${t.resultPublished?'text-emerald-700':'text-amber-700'}">${t.resultPublished?'<i class="fa-solid fa-eye mr-1"></i>Published':'<i class="fa-solid fa-lock mr-1"></i>Hidden'}</span>
@@ -3919,7 +3926,7 @@ document.getElementById('add-notice-form').addEventListener('submit', (e) => {
 });
 function deleteNotice(id) {
   appState.notices = appState.notices.filter(n => n.id !== id);
-  saveState(); renderSchoolDashboard();
+  saveStateImmediate(); renderSchoolDashboard();
   showToast('Notice removed.', 'info');
 }
 
@@ -3995,7 +4002,7 @@ function refreshTestChapterDropdown() {
   const optsHtml = chaptersWithQuestions.length
     ? `<option value="">— Select a chapter with questions —</option>` +
       chaptersWithQuestions.map(c =>
-        `<option value="${c.id}">${c.schoolId==='UNIVERSAL'?'[Universal] ':''}Class ${c.classNum} · ${c.subject}${c.subSubject?'/'+c.subSubject:''} · ${c.name} (${c.qn} Qs)</option>`
+        `<option value="${c.id}">${c.schoolId==='UNIVERSAL'?'[Universal] ':''}Class ${c.classNum} · ${c.subject}${c.subSubject?'/'+c.subSubject:''} · ${c.name} [${c.publication || 'NCERT'}] (${c.qn} Qs)</option>`
       ).join('')
     : `<option value="">— No chapters with questions available —</option>`;
 
@@ -4023,7 +4030,7 @@ function handleWfTestSetChange() {
   let pool = getChapterQuestionsForSchool(session.school.id, chap);
   if (setVal !== 'ALL') pool = pool.filter(q => (q.setName || 'Set 1 (Easy)') === setVal);
   info.classList.remove('hidden');
-  info.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Chapter: <strong>${chap.name}</strong> · ${setVal==='ALL'?'All Sets':setVal} · <strong>${pool.length} Qs ready</strong>`;
+  info.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Chapter: <strong>${chap.name}</strong> · Publication: <strong class="text-[#0a3ca8]">${chap.publication || 'NCERT'}</strong> · ${setVal==='ALL'?'All Sets':setVal} · <strong>${pool.length} Qs ready</strong>`;
 }
 
 function focusWorkflowStep(stepNum) {
@@ -4071,7 +4078,7 @@ function handleTestSetChange() {
   let pool = getChapterQuestionsForSchool(session.school.id, chap);
   if (setVal !== 'ALL') pool = pool.filter(q => (q.setName || 'Set 1 (Easy)') === setVal);
   info.classList.remove('hidden');
-  info.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Chapter: <strong>${chap.name}</strong> · ${setVal==='ALL'?'All Sets':setVal} · <strong>${pool.length} Qs available</strong>`;
+  info.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Chapter: <strong>${chap.name}</strong> · Publication: <strong class="text-[#0a3ca8]">${chap.publication || 'NCERT'}</strong> · ${setVal==='ALL'?'All Sets':setVal} · <strong>${pool.length} Qs available</strong>`;
 }
 
 document.getElementById('create-test-form').addEventListener('submit', (e) => {
@@ -4093,7 +4100,7 @@ document.getElementById('create-test-form').addEventListener('submit', (e) => {
   if (new Date(endTime) <= new Date(startTime)) { showToast('End Time must be after Start Time.', 'error'); return; }
   appState.tests.unshift({
     id:'tst_'+Date.now(), schoolId:sid, chapterId,
-    classNum:chap.classNum, subject:chap.subject, subSubject:chap.subSubject, publication:chap.publication || 'NCERT', chapter:chap.name,
+    classNum:chap.classNum, subject:chap.subject, subSubject:chap.subSubject || '', publication:chap.publication || 'NCERT', chapter:chap.name,
     title, startTime, endTime, duration,
     hidden:false, resultPublished:false, autoReleaseAt,
     questionIds: pool.slice(0,30).map(q => q.id)
@@ -4166,10 +4173,18 @@ function toggleTestHidden(testId) {
   showToast(t.hidden?'Test hidden.':'Test visible.', 'info');
 }
 function deleteTest(testId) {
-  openConfirm('Delete Test', 'Delete permanently?', () => {
+  openConfirm('Delete Test', 'Delete this test permanently from Cloud?', () => {
     appState.tests = appState.tests.filter(x => x.id !== testId);
-    saveState(); renderAdminTests();
-    showToast('Test deleted.', 'success');
+    saveStateImmediate();
+    renderAdminTests();
+    renderSchoolDashboard();
+    refreshTestChapterDropdown();
+    if (!document.getElementById('admin-sec-results')?.classList.contains('hidden')) {
+      renderAdminResults();
+      refreshAbsentTestDropdown();
+      renderAbsentStudents();
+    }
+    showToast('Test permanently deleted from Cloud.', 'success');
   });
 }
 
@@ -4250,7 +4265,7 @@ function deleteSchoolChapter(chapId) {
       }
       document.getElementById('q-add-context').textContent = 'Koi chapter selected nahi hai. Left se chapter select karein.';
     }
-    saveState();
+    saveStateImmediate();
     renderChapterList();
     renderQuestionBank();
     refreshTestChapterDropdown();
@@ -4490,7 +4505,7 @@ document.getElementById('wf-create-test-form').addEventListener('submit', (e) =>
   if (new Date(endTime) <= new Date(startTime)) { showToast('End Time must be after Start Time.', 'error'); return; }
   appState.tests.unshift({
     id:'tst_'+Date.now(), schoolId:sid, chapterId,
-    classNum:chap.classNum, subject:chap.subject, subSubject:chap.subSubject, chapter:chap.name,
+    classNum:chap.classNum, subject:chap.subject, subSubject:chap.subSubject || '', publication:chap.publication || 'NCERT', chapter:chap.name,
     title, startTime, endTime, duration,
     hidden:false, resultPublished:false, autoReleaseAt:'',
     questionIds: pool.slice(0,30).map(q => q.id)
@@ -4510,7 +4525,7 @@ document.getElementById('manual-q-form').addEventListener('submit', (e) => {
   const setName = getActiveSetName();
   appState.questions.push({
     id:'q_'+Date.now(), schoolId:session.school.id, chapterId:chap.id,
-    classNum:chap.classNum, subject:chap.subject, subSubject:chap.subSubject, chapter:chap.name,
+    classNum:chap.classNum, subject:chap.subject, subSubject:chap.subSubject || '', publication:chap.publication || 'NCERT', chapter:chap.name,
     setName,
     text:document.getElementById('mq-text').value.trim(),
     options:{
@@ -4574,9 +4589,9 @@ function renderQuestionBank() {
     }
     document.getElementById('qb-count-label').innerHTML = `Focused View: <strong>${selChap ? selChap.name : ''}</strong> &bull; <span class="text-[#124bc9] font-bold">${activeSet}</span> (${list.length} Qs)`;
   } else {
-    if (cls !== 'ALL') list = list.filter(q => String(q.classNum) === String(cls));
-    if (subj !== 'ALL') list = list.filter(q => q.subject === subj);
-    if (pub !== 'ALL') list = list.filter(q => (q.publication || 'NCERT') === pub);
+    if (cls !== 'ALL') list = list.filter(q => normalizeClassKey(q.classNum) === normalizeClassKey(cls));
+    if (subj !== 'ALL') list = list.filter(q => normalizeSubjectKey(q.subject) === normalizeSubjectKey(subj));
+    if (pub !== 'ALL') list = list.filter(q => normalizePubKey(q.publication) === normalizePubKey(pub));
     if (scopeBtn) {
       if (selectedChapterForQuestions) {
         scopeBtn.classList.remove('hidden');
@@ -4646,7 +4661,7 @@ function renderQuestionBank() {
 
 function deleteQuestion(id) {
   appState.questions = appState.questions.filter(q => q.id !== id);
-  saveState(); renderQuestionBank(); renderChapterList(); refreshTestChapterDropdown();
+  saveStateImmediate(); renderQuestionBank(); renderChapterList(); refreshTestChapterDropdown();
   showToast('Question deleted.', 'info');
 }
 
@@ -4857,9 +4872,12 @@ document.getElementById('edit-test-form').addEventListener('submit', (e) => {
   const id = document.getElementById('edit-test-id').value;
   const t = appState.tests.find(x => x.id === id);
   if (!t) return;
+  const newStart = document.getElementById('edit-test-start').value;
+  const newEnd = document.getElementById('edit-test-end').value;
+  if (new Date(newEnd) <= new Date(newStart)) { showToast('End Time must be after Start Time.', 'error'); return; }
   t.title = document.getElementById('edit-test-title').value.trim();
-  t.startTime = document.getElementById('edit-test-start').value;
-  t.endTime = document.getElementById('edit-test-end').value;
+  t.startTime = newStart;
+  t.endTime = newEnd;
   t.duration = parseInt(document.getElementById('edit-test-duration').value, 10) || 30;
   saveState(); closeModal('edit-test-modal'); renderAdminTests(); renderSchoolDashboard();
   showToast('Test details updated!', 'success');
@@ -4868,7 +4886,7 @@ document.getElementById('edit-test-form').addEventListener('submit', (e) => {
 function deleteStudent(id) {
   openConfirm('Remove Student', 'Delete this student?', () => {
     appState.students = appState.students.filter(s => s.id !== id);
-    saveState(); renderStudentDirectory();
+    saveStateImmediate(); renderStudentDirectory();
     showToast('Student removed.', 'success');
   });
 }
@@ -5994,8 +6012,6 @@ document.addEventListener('DOMContentLoaded', () => {
   populateAllClassSelects();
   applyCompanyBranding();
   handleSubjectSubUI('ch');
-  processAutoReleaseTimers();
-  restorePersistedSession();
   initFirebaseSync();
 });
 </script>
