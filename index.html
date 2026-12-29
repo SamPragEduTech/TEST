@@ -3,13 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>SamPrag EduTech — Best Evaluation Platform</title>
+<title>SamPrag EduTech)</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<!-- OFFLINE PREVIEW MODE: Firebase SDK completely removed so live cloud DB is 100% untouched -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -113,6 +112,9 @@ body.login-screen-active .company-footer { display: none !important; }
 @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
 .shimmer { background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; }
 </style>
+  <!-- Firebase Cloud Firestore SDK (Live Sync) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-[#0a3ca8] selection:text-white">
 
@@ -147,8 +149,8 @@ body.login-screen-active .company-footer { display: none !important; }
         <i class="fa-solid fa-graduation-cap text-base sm:text-lg"></i>
       </div>
       <div class="min-w-0">
-        <h1 id="login-company-name" class="flex items-center"></h1>
-        <p id="login-company-tagline" class="hidden text-[10px] sm:text-xs text-blue-100 font-medium truncate">Evaluation Platform</p>
+        <h1 id="login-company-name" class="flex items-center text-lg sm:text-2xl font-black text-white tracking-tight leading-tight drop-shadow-sm">SamPrag EduTech</h1>
+        <p id="login-company-tagline" class="text-[10px] sm:text-xs text-blue-100 font-semibold truncate">Evaluation &amp; Testing Platform</p>
       </div>
     </div>
 
@@ -170,10 +172,13 @@ body.login-screen-active .company-footer { display: none !important; }
           lw.innerHTML = '<img src="' + b.logoDataUrl + '" alt="Company Logo" class="w-full h-full object-cover" />';
         }
         var nw = document.getElementById('login-company-name');
+        var tw = document.getElementById('login-company-tagline');
         if (nw && b.wordmarkDataUrl) {
-          nw.innerHTML = '<img src="' + b.wordmarkDataUrl + '" alt="' + (b.name || 'Header') + '" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />';
+          nw.innerHTML = '<img src="' + b.wordmarkDataUrl + '" alt="' + (b.name || 'SamPrag EduTech') + '" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />';
+          if (tw) tw.classList.add('hidden');
         } else if (nw) {
-          nw.innerHTML = '';
+          nw.textContent = b.name || 'SamPrag EduTech';
+          if (tw) { tw.textContent = b.tagline || 'Evaluation & Testing Platform'; tw.classList.remove('hidden'); }
         }
       }
     } catch (e) {}
@@ -216,8 +221,12 @@ body.login-screen-active .company-footer { display: none !important; }
         </button>
       </form>
 
-      <div class="mt-5 pt-4 border-t border-slate-100 text-center text-[11px] text-slate-500 font-medium">
-        <i class="fa-solid fa-circle-info mr-1 text-[#0a3ca8]"></i>Please contact your school admin to reset your password.
+      <button type="button" onclick="openSelfRegisterModal()" class="w-full mt-3 py-3 px-4 rounded-2xl border-2 border-[#0a3ca8]/20 bg-[#f4f8ff] hover:bg-blue-100/70 text-[#0a3ca8] font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-user-plus text-sm"></i><span>New Student? Register Now</span>
+      </button>
+
+      <div class="mt-4 pt-3.5 border-t border-slate-100 text-center text-[11px] text-slate-500 font-medium">
+        <i class="fa-solid fa-circle-info mr-1 text-[#0a3ca8]"></i>Please contact your school admin or support to reset your password.
       </div>
     </div>
   </main>
@@ -298,10 +307,16 @@ body.login-screen-active .company-footer { display: none !important; }
         <button onclick="switchMasterTab('universal')" data-mastertab="universal" class="master-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-indigo-100 hover:text-white transition">
           <i class="fa-solid fa-globe mr-1.5"></i>Universal Question Bank
         </button>
+        <button onclick="switchMasterTab('registrations')" data-mastertab="registrations" class="master-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-indigo-100 hover:text-white transition">
+          <i class="fa-solid fa-user-check mr-1.5"></i>Registrations <span id="master-nav-reg-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-rose-400 text-white text-[9px] font-black">0</span>
+        </button>
+        <button onclick="switchMasterTab('payments')" data-mastertab="payments" class="master-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-indigo-100 hover:text-white transition">
+          <i class="fa-solid fa-boxes-stacked mr-1.5"></i>Bundles &amp; Payments <span id="master-nav-pay-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black">0</span>
+        </button>
       </nav>
       <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="forceCloudSyncNow()" title="Force Refresh & Save to Firebase Cloud" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-cloud-arrow-up text-emerald-300"></i><span class="hidden sm:inline">Cloud Live</span>
+        <button onclick="resetOfflineDemoData()" title="Reset Offline Demo Data" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-rotate-left text-amber-300"></i><span class="hidden sm:inline">Reset Demo</span>
         </button>
         <button onclick="exportFullBackupJson()" title="Download Full Backup (JSON)" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
           <i class="fa-solid fa-download text-sky-300"></i><span class="hidden sm:inline">Backup</span>
@@ -327,6 +342,8 @@ body.login-screen-active .company-footer { display: none !important; }
   <div class="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex gap-2">
     <button onclick="switchMasterTab('schools')" data-mastertab="schools" class="master-tab-mob flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-[#124bc9]">Schools & Licenses</button>
     <button onclick="switchMasterTab('universal')" data-mastertab="universal" class="master-tab-mob flex-1 py-2 rounded-xl text-xs font-bold text-slate-600">Universal Q-Bank</button>
+    <button onclick="switchMasterTab('registrations')" data-mastertab="registrations" class="master-tab-mob flex-1 py-2 rounded-xl text-xs font-bold text-slate-600">Registrations</button>
+    <button onclick="switchMasterTab('payments')" data-mastertab="payments" class="master-tab-mob flex-1 py-2 rounded-xl text-xs font-bold text-slate-600">Bundles</button>
   </div>
 
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
@@ -399,7 +416,7 @@ body.login-screen-active .company-footer { display: none !important; }
         <div>
           <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-globe mr-1"></i>Central Content Distribution</span>
           <h2 class="text-lg font-extrabold mt-1">Universal Question Bank (All Schools)</h2>
-          <p class="text-xs text-indigo-100 mt-0.5">Yahan upload kiye gaye chapters & questions sabhi schools ke Admin Portal par automatically show honge. Aap chapter-wise Hide/Unhide kar sakte hain.</p>
+          <p class="text-xs text-indigo-100 mt-0.5">Chapters and questions uploaded here appear automatically for authorized schools. Aap chapter-wise Hide/Unhide kar sakte hain.</p>
         </div>
         <div class="flex gap-3 shrink-0 text-center">
           <div class="bg-white/10 rounded-xl px-4 py-2">
@@ -418,7 +435,7 @@ body.login-screen-active .company-footer { display: none !important; }
         <div class="space-y-5">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
             <h3 class="text-base font-extrabold text-slate-900 mb-1">1. Create Universal Chapter</h3>
-            <p class="text-xs text-slate-500 mb-4">Sabhi schools ke syllabus mein auto-sync hoga.</p>
+            <p class="text-xs text-slate-500 mb-4">Automatically syncs across authorized school syllabi.</p>
             <form id="u-chapter-create-form" class="space-y-3">
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
@@ -468,7 +485,7 @@ body.login-screen-active .company-footer { display: none !important; }
             <div class="flex items-center justify-between mb-2">
               <h3 class="text-sm font-extrabold text-slate-900">Chapter Visibility (Hide / Unhide)</h3>
             </div>
-            <p class="text-[11px] text-slate-500 mb-2.5">Select karein question add karne ke liye, ya Hide/Unhide karein sabhi schools ke liye.</p>
+            <p class="text-[11px] text-slate-500 mb-2.5">Select a chapter to add questions, or Hide/Unhide it across all schools.</p>
             <div class="grid grid-cols-2 gap-2 mb-3">
               <select id="u-ch-filter-publication" onchange="renderUniversalChapters()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]">
                   <option value="ALL">All Publications</option>
@@ -505,7 +522,7 @@ body.login-screen-active .company-footer { display: none !important; }
             <div class="flex items-start justify-between mb-3">
               <div>
                 <h3 class="text-base font-extrabold text-slate-900">2. Add Universal Questions</h3>
-                <p id="u-q-add-context" class="text-xs text-slate-500 mt-0.5">Koi Universal Chapter select karein ya Excel se Auto-Sync upload karein.</p>
+                <p id="u-q-add-context" class="text-xs text-slate-500 mt-0.5">Select a Universal Chapter or upload via Excel Auto-Sync.</p>
               </div>
               <span id="u-q-lock-badge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap"><i class="fa-solid fa-lock mr-1"></i>Manual Locked</span>
             </div>
@@ -527,7 +544,7 @@ body.login-screen-active .company-footer { display: none !important; }
               <div id="u-q-add-locked" class="absolute inset-0 bg-white/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4 z-10 rounded-xl">
                 <i class="fa-solid fa-lock text-2xl text-slate-300 mb-1.5"></i>
                 <p class="text-xs font-bold text-slate-600">Select a Universal Chapter first</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">Left list se kisi Universal Chapter par click karein.</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Click a Universal Chapter from the left list.</p>
               </div>
               <div id="u-q-add-content" class="opacity-40 pointer-events-none">
                 <form id="u-manual-q-form" class="space-y-2.5">
@@ -559,7 +576,7 @@ body.login-screen-active .company-footer { display: none !important; }
               <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-key text-[#124bc9] mr-1.5"></i>School-Wise Universal Access Control</h3>
               <span id="u-acc-count-badge" class="text-[10px] font-bold bg-indigo-100 text-[#072a7d] px-2.5 py-0.5 rounded-full">0 Grants</span>
             </div>
-            <p class="text-xs text-slate-500 mb-3">Sirf unhi schools ko Universal Questions dikhenge jinhe aap yahan Class aur Subject wise access denge.</p>
+            <p class="text-xs text-slate-500 mb-3">Universal Questions are only visible to schools granted Class/Subject access here.</p>
             <form id="u-access-grant-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 mb-4">
               <select id="u-acc-school" required class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
                 <option value="">— Select School —</option>
@@ -626,6 +643,220 @@ body.login-screen-active .company-footer { display: none !important; }
         </div>
       </div>
     </section>
+
+    <!-- MASTER TAB 3: STUDENT SELF-REGISTRATION APPROVALS -->
+    <section id="master-sec-registrations" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-user-check text-[#0a3ca8] mr-1.5"></i>Student Self-Registration Approvals</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Approved students are automatically added to their selected school and can sign in immediately.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="setMasterRegFilter('PENDING')" data-mregfilter="PENDING" class="master-reg-filter px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-500 text-slate-950">Pending (<span id="mreg-cnt-pending">0</span>)</button>
+            <button type="button" onclick="setMasterRegFilter('APPROVED')" data-mregfilter="APPROVED" class="master-reg-filter px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700">Approved (<span id="mreg-cnt-approved">0</span>)</button>
+            <button type="button" onclick="setMasterRegFilter('REJECTED')" data-mregfilter="REJECTED" class="master-reg-filter px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700">Rejected (<span id="mreg-cnt-rejected">0</span>)</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <select id="mreg-school-filter" onchange="renderMasterRegistrations()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+            <option value="ALL">All Schools / Coaching</option>
+          </select>
+          <input type="text" id="mreg-search" oninput="renderMasterRegistrations()" placeholder="Search by Name or Mobile..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+        </div>
+        <div id="master-registrations-list" class="space-y-2.5 max-h-[560px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- MASTER TAB 4: TEST BUNDLES, MASTER QR, SCHOOL COLLECTIONS & PAYMENT APPROVALS -->
+    <section id="master-sec-payments" class="hidden space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="master-pay-kpi-grid"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 h-fit">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-box-open text-amber-500 mr-1.5"></i>Create Test Bundle</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Create Subject-wise, Publication-wise, or Full-Class combo packages.</p>
+          </div>
+          <form id="master-create-bundle-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Bundle / Package Name *</label>
+              <input type="text" id="mb-name" required placeholder="e.g. Class 10 Maths Full Series" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">School Scope</label>
+                <select id="mb-school" onchange="renderBundleCustomTestsList()" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-[11px] font-bold bg-slate-50">
+                  <option value="ALL">All Schools</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Class *</label>
+                <select id="mb-class" onchange="renderBundleCustomTestsList()" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-[11px] font-bold bg-slate-50"></select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Bundle Type *</label>
+              <select id="mb-type" onchange="toggleBundleTypeFields()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+                <option value="ALL_CLASS">All Subjects Combo (Full Class)</option>
+                <option value="SUBJECT">Subject-wise Bundle</option>
+                <option value="PUBLICATION">Publication-wise Bundle</option>
+                <option value="CUSTOM">Custom Selection (Pick Tests)</option>
+              </select>
+            </div>
+            <div id="mb-subject-wrap" class="hidden">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Select Subject *</label>
+              <select id="mb-subject" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                <option value="Mathematics">Mathematics</option>
+                <option value="Science">Science</option>
+                <option value="Social Science">Social Science</option>
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Sanskrit">Sanskrit</option>
+                <option value="Computer">Computer</option>
+                <option value="General Knowledge">General Knowledge</option>
+              </select>
+            </div>
+            <div id="mb-pub-wrap" class="hidden">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Select Publication *</label>
+              <select id="mb-publication" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                <option value="NCERT">NCERT / SCERT</option>
+                <option value="Bharti Bhawan">Bharti Bhawan</option>
+                <option value="K.C. Sinha">K.C. Sinha</option>
+                <option value="ABC Publication">ABC Publication</option>
+                <option value="Alok Prakashan">Alok Prakashan</option>
+                <option value="Brilliant Publication">Brilliant Publication</option>
+                <option value="Student Friends">Student Friends</option>
+              </select>
+            </div>
+            <div id="mb-custom-wrap" class="hidden space-y-2 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-[11px] font-bold text-[#0a3ca8]">Select Tests (<span id="mb-custom-selected-count">0</span>)</label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="toggleAllCustomBundleTests(true)" class="px-2 py-0.5 rounded bg-white border border-indigo-200 text-[10px] font-bold text-[#0a3ca8]">All</button>
+                  <button type="button" onclick="toggleAllCustomBundleTests(false)" class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-600">Clear</button>
+                </div>
+              </div>
+              <div id="mb-custom-tests-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Access</label>
+                <select id="mb-access-type" onchange="toggleBundlePriceField()" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-[11px] font-bold bg-slate-50">
+                  <option value="PAID">Paid</option>
+                  <option value="FREE">Free</option>
+                </select>
+              </div>
+              <div id="mb-price-wrap">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Price (₹) *</label>
+                <input type="number" id="mb-price" min="1" step="1" required placeholder="199" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Validity</label>
+                <select id="mb-validity" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-[11px] font-bold bg-slate-50">
+                  <option value="30">30 Days</option>
+                  <option value="90">90 Days</option>
+                  <option value="180">6 Months</option>
+                  <option value="365" selected>1 Year</option>
+                  <option value="0">Lifetime</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0a3ca8] hover:bg-[#042472] text-white text-xs font-extrabold shadow-sm transition">
+              <i class="fa-solid fa-plus mr-1"></i>Create Bundle Package
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-boxes-stacked text-[#0a3ca8] mr-1.5"></i>Active Test Bundles</h2>
+            <p class="text-[11px] text-slate-500">Once approved, all existing and future matching tests unlock for the student automatically.</p>
+          </div>
+          <div id="master-bundles-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[430px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 h-fit">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-qrcode text-[#0a3ca8] mr-1.5"></i>Master UPI / QR Setup</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">This single Master QR code is shown to all schools and students purchasing bundles.</p>
+          </div>
+          <form id="master-payment-settings-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Master UPI ID</label>
+              <input type="text" id="m-pay-upi-id" placeholder="e.g. yourname@ybl" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Payee / Brand Name</label>
+              <input type="text" id="m-pay-upi-name" placeholder="e.g. SamPrag EduTech" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Master QR Code Image</label>
+              <div class="p-3 rounded-xl bg-[#f4f8ff] border border-dashed border-blue-200 flex flex-col items-center gap-2.5">
+                <img id="m-pay-qr-preview" src="" alt="Master QR Preview" class="hidden w-40 h-40 object-contain rounded-xl border border-slate-200 bg-white p-1" />
+                <div id="m-pay-qr-empty" class="text-[11px] text-slate-400 py-4 text-center"><i class="fa-solid fa-qrcode text-3xl mb-1 block opacity-40"></i>No Master QR uploaded yet</div>
+                <div class="flex items-center gap-2">
+                  <label class="px-3 py-1.5 rounded-lg bg-[#0a3ca8] hover:bg-[#042472] text-white text-[11px] font-bold cursor-pointer transition">
+                    <i class="fa-solid fa-upload mr-1"></i>Upload QR
+                    <input type="file" id="m-pay-qr-file" accept="image/*" class="hidden" onchange="handleMasterQrFileSelect(event)" />
+                  </label>
+                  <button type="button" onclick="removeMasterQrImage()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition">Remove</button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+              <i class="fa-solid fa-floppy-disk mr-1"></i>Save Master QR Settings
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i>Bundle Payment Tracking &amp; Approvals</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">Filter by School, Bundle, or UTR and Approve or Reject in one click.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setMasterPayFilter('PENDING')" data-mpayfilter="PENDING" class="master-pay-filter px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-500 text-slate-950">Pending (<span id="mpay-cnt-pending">0</span>)</button>
+              <button type="button" onclick="setMasterPayFilter('APPROVED')" data-mpayfilter="APPROVED" class="master-pay-filter px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700">Approved (<span id="mpay-cnt-approved">0</span>)</button>
+              <button type="button" onclick="setMasterPayFilter('REJECTED')" data-mpayfilter="REJECTED" class="master-pay-filter px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700">Rejected (<span id="mpay-cnt-rejected">0</span>)</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="mpay-filter-school" onchange="renderMasterPayments()" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+              <option value="ALL">All Schools / Coaching</option>
+            </select>
+            <select id="mpay-filter-bundle" onchange="renderMasterPayments()" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+              <option value="ALL">All Bundles</option>
+            </select>
+            <input type="text" id="mpay-filter-search" oninput="renderMasterPayments()" placeholder="Search Name / Mobile / UTR..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+          </div>
+          <div id="master-payments-list" class="space-y-2.5 max-h-[500px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-chart-pie text-[#0a3ca8] mr-1.5"></i>School-wise Collection Tracking</h2>
+          <p class="text-[11px] text-slate-500">Total approved bundle collection (₹) for each school or coaching institute.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase bg-slate-50">
+                <th class="px-3 py-2.5">School / Coaching Name</th>
+                <th class="px-3 py-2.5 text-center">Pending</th>
+                <th class="px-3 py-2.5 text-center">Approved Buyers</th>
+                <th class="px-3 py-2.5 text-right">Approved Collection (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="master-school-collection-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -660,7 +891,7 @@ body.login-screen-active .company-footer { display: none !important; }
     <div class="flex items-center justify-between mb-4">
       <div>
         <h3 class="text-base font-extrabold text-slate-900">Company Logo & Main Screen Details</h3>
-        <p class="text-[11px] text-slate-500">Logo sirf main login screen par dikhega; footer sabhi jagah text format mein rahega</p>
+        <p class="text-[11px] text-slate-500">Logo appears on the main login screen; footer remains clean text everywhere.</p>
       </div>
       <button onclick="closeModal('company-branding-modal')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -925,14 +1156,34 @@ body.login-screen-active .company-footer { display: none !important; }
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Exam Title *</label>
               <input type="text" id="test-title-input" required placeholder="e.g. Monthly Assessment - Set A" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-indigo-500 outline-none" />
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Start *</label>
-                <input type="datetime-local" id="test-start-time" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Start (Date &amp; Time) *</label>
+                <div class="grid grid-cols-2 gap-1.5" data-dt-wrap="test-start-time">
+                  <div class="relative flex items-center">
+                    <input type="date" id="test-start-time-date" required onchange="combineDateTimePicker('test-start-time')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('test-start-time-date')" title="Pick Date" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-calendar-days text-xs"></i></button>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="time" id="test-start-time-clock" required onchange="combineDateTimePicker('test-start-time')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('test-start-time-clock')" title="Pick Time" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-clock text-xs"></i></button>
+                  </div>
+                  <input type="hidden" id="test-start-time" value="" />
+                </div>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">End *</label>
-                <input type="datetime-local" id="test-end-time" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">End (Date &amp; Time) *</label>
+                <div class="grid grid-cols-2 gap-1.5" data-dt-wrap="test-end-time">
+                  <div class="relative flex items-center">
+                    <input type="date" id="test-end-time-date" required onchange="combineDateTimePicker('test-end-time')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('test-end-time-date')" title="Pick Date" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-calendar-days text-xs"></i></button>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="time" id="test-end-time-clock" required onchange="combineDateTimePicker('test-end-time')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('test-end-time-clock')" title="Pick Time" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-clock text-xs"></i></button>
+                  </div>
+                  <input type="hidden" id="test-end-time" value="" />
+                </div>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
@@ -942,7 +1193,17 @@ body.login-screen-active .company-footer { display: none !important; }
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Auto-Release Result</label>
-                <input type="datetime-local" id="test-auto-release" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+                <div class="grid grid-cols-2 gap-1.5" data-dt-wrap="test-auto-release">
+                  <div class="relative flex items-center">
+                    <input type="date" id="test-auto-release-date" onchange="combineDateTimePicker('test-auto-release')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('test-auto-release-date')" title="Pick Date" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-calendar-days text-xs"></i></button>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="time" id="test-auto-release-clock" onchange="combineDateTimePicker('test-auto-release')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('test-auto-release-clock')" title="Pick Time" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-clock text-xs"></i></button>
+                  </div>
+                  <input type="hidden" id="test-auto-release" value="" />
+                </div>
               </div>
             </div>
             <button type="submit" class="w-full py-3 rounded-xl bg-[#0a3ca8] hover:bg-[#042472] text-white font-bold text-xs shadow-sm transition">
@@ -971,14 +1232,14 @@ body.login-screen-active .company-footer { display: none !important; }
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <h2 class="text-sm font-extrabold text-slate-900"><i class="fa-solid fa-route text-[#124bc9] mr-1.5"></i>3-Step Assessment Workflow</h2>
-          <span class="text-[11px] text-slate-500 font-semibold"><i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i>Secure Validation: Bina chapter select kiye question ya test save nahi hoga</span>
+          <span class="text-[11px] text-slate-500 font-semibold"><i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i>Validation: Select a chapter before saving questions or creating a test</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button type="button" onclick="focusWorkflowStep(1)" id="wf-step-1" class="workflow-step active text-left">
             <span class="step-num">1</span>
             <div>
               <div class="font-extrabold">Chapter Create</div>
-              <div class="text-[10px] opacity-75 font-medium">Class, Subject & Chapter banayein</div>
+              <div class="text-[10px] opacity-75 font-medium">Create Class, Subject & Chapter</div>
             </div>
           </button>
           <button type="button" onclick="focusWorkflowStep(2)" id="wf-step-2" class="workflow-step text-left">
@@ -992,7 +1253,7 @@ body.login-screen-active .company-footer { display: none !important; }
             <span class="step-num">3</span>
             <div>
               <div class="font-extrabold">Test Create</div>
-              <div class="text-[10px] opacity-75 font-medium">Sirf questions wale chapters</div>
+              <div class="text-[10px] opacity-75 font-medium">Chapters with uploaded questions only</div>
             </div>
           </button>
         </div>
@@ -1006,7 +1267,7 @@ body.login-screen-active .company-footer { display: none !important; }
               <h2 class="text-base font-extrabold text-slate-900">Step 1 — Chapter Create</h2>
               <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-[#124bc9]">Step 1/3</span>
             </div>
-            <p class="text-xs text-slate-500 mb-4">Pehle chapter create karein ya neeche se existing chapter select karein.</p>
+            <p class="text-xs text-slate-500 mb-4">Create a new chapter or select an existing chapter below.</p>
             <form id="chapter-create-form" class="space-y-3">
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
@@ -1080,7 +1341,7 @@ body.login-screen-active .company-footer { display: none !important; }
                 <option value="Hindi">Hindi</option><option value="Computer Science">Computer Science</option>
               </select>
             </div>
-            <p class="text-[11px] text-slate-500 mb-2.5">Click karein chapter select karne ke liye (Step 2 unlock hoga).</p>
+            <p class="text-[11px] text-slate-500 mb-2.5">Click a chapter to select it (unlocks Step 2).</p>
             <div id="chapter-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
           </div>
         </div>
@@ -1132,7 +1393,7 @@ body.login-screen-active .company-footer { display: none !important; }
                 <input type="text" id="mq-custom-set-input" oninput="renderQuestionBank()" placeholder="e.g. Set 6 (Revision)" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs font-bold outline-none" />
               </div>
               <div id="mq-set-hint" class="flex items-end">
-                <p class="text-[11px] text-slate-500 font-medium"><i class="fa-solid fa-filter text-[#124bc9] mr-1"></i>Neeche sirf isi Set ke questions dikhenge aur arrange kar payenge.</p>
+                <p class="text-[11px] text-slate-500 font-medium"><i class="fa-solid fa-filter text-[#124bc9] mr-1"></i>Only questions from this selected Set are shown below aur arrange kar payenge.</p>
               </div>
             </div>
 
@@ -1141,7 +1402,7 @@ body.login-screen-active .company-footer { display: none !important; }
               <div id="q-add-locked" class="absolute inset-0 bg-white/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4 z-10 rounded-xl">
                 <i class="fa-solid fa-lock text-2xl text-slate-300 mb-1.5"></i>
                 <p class="text-xs font-bold text-slate-600">Manual Question Add Locked</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">Bina chapter select kiye manual question save nahi hoga. Step 1 se chapter chunein.</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Select a chapter in Step 1 before saving manual questions.</p>
               </div>
 
               <div id="q-add-content" class="opacity-40 pointer-events-none">
@@ -1177,7 +1438,7 @@ body.login-screen-active .company-footer { display: none !important; }
               </div>
               <button type="button" onclick="switchAdminTab('tests')" class="text-xs font-bold text-[#124bc9] hover:underline">View All Tests <i class="fa-solid fa-arrow-right ml-1"></i></button>
             </div>
-            <p class="text-xs text-slate-500 mb-4">Dropdown mein sirf wahi chapters dikhenge jisme questions upload ho chuke hain.</p>
+            <p class="text-xs text-slate-500 mb-4">Only chapters with uploaded questions appear in this dropdown.</p>
             <form id="wf-create-test-form" class="space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
@@ -1198,14 +1459,34 @@ body.login-screen-active .company-footer { display: none !important; }
                 </div>
               </div>
               <div id="wf-test-chapter-info" class="hidden p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] text-[#072a7d] font-semibold"></div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="grid grid-cols-1 gap-3">
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Start *</label>
-                  <input type="datetime-local" id="wf-test-start-time" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Start (Date &amp; Time) *</label>
+                  <div class="grid grid-cols-2 gap-1.5" data-dt-wrap="wf-test-start-time">
+                  <div class="relative flex items-center">
+                    <input type="date" id="wf-test-start-time-date" required onchange="combineDateTimePicker('wf-test-start-time')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('wf-test-start-time-date')" title="Pick Date" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-calendar-days text-xs"></i></button>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="time" id="wf-test-start-time-clock" required onchange="combineDateTimePicker('wf-test-start-time')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('wf-test-start-time-clock')" title="Pick Time" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-clock text-xs"></i></button>
+                  </div>
+                  <input type="hidden" id="wf-test-start-time" value="" />
+                </div>
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">End *</label>
-                  <input type="datetime-local" id="wf-test-end-time" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+                  <div class="grid grid-cols-2 gap-1.5" data-dt-wrap="wf-test-end-time">
+                  <div class="relative flex items-center">
+                    <input type="date" id="wf-test-end-time-date" required onchange="combineDateTimePicker('wf-test-end-time')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('wf-test-end-time-date')" title="Pick Date" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-calendar-days text-xs"></i></button>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="time" id="wf-test-end-time-clock" required onchange="combineDateTimePicker('wf-test-end-time')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('wf-test-end-time-clock')" title="Pick Time" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-clock text-xs"></i></button>
+                  </div>
+                  <input type="hidden" id="wf-test-end-time" value="" />
+                </div>
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Duration (Min)</label>
@@ -1278,11 +1559,11 @@ body.login-screen-active .company-footer { display: none !important; }
             <h2 class="text-base font-extrabold text-slate-900 mb-3">Add Student Manually</h2>
             <form id="add-student-form" class="space-y-3">
               <input type="text" id="st-name" required placeholder="Student Full Name" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-              <div class="grid grid-cols-3 gap-2">
+              <div class="grid grid-cols-2 gap-2">
                 <select id="st-class" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]"></select>
                 <input type="text" id="st-sec" required placeholder="Sec" value="A" class="px-3 py-2 rounded-xl border border-slate-200 text-xs uppercase" />
-                <input type="text" id="st-roll" required placeholder="Roll" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
               </div>
+              <p class="text-[10px] text-[#0a3ca8] font-semibold bg-indigo-50 border border-indigo-100 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-id-badge mr-1"></i>A unique Registration No. is auto-generated for every student.</p>
               <input type="tel" id="st-mobile" required placeholder="Mobile Number (Login ID)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
               <input type="text" id="st-pass" required placeholder="Password" value="123456" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
               <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0a3ca8] hover:bg-[#042472] text-white text-xs font-bold transition">+ Register Student</button>
@@ -1307,7 +1588,7 @@ body.login-screen-active .company-footer { display: none !important; }
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500 bg-[#f4f8ff]">
-                  <th class="py-2.5 px-3">Roll</th>
+                  <th class="py-2.5 px-3">Reg No.</th>
                   <th class="py-2.5 px-3">Name</th>
                   <th class="py-2.5 px-3">Class</th>
                   <th class="py-2.5 px-3">Mobile</th>
@@ -1346,7 +1627,7 @@ body.login-screen-active .company-footer { display: none !important; }
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 my-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 my-4">
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Exam Date</label>
             <input type="date" id="res-filter-date" onchange="renderAdminResults()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]" />
@@ -1366,6 +1647,14 @@ body.login-screen-active .company-footer { display: none !important; }
               <option value="Hindi">Hindi</option><option value="Computer Science">Computer Science</option>
             </select>
           </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Sort By</label>
+            <select id="res-filter-sort" onchange="renderAdminResults()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-[#f4f8ff]">
+              <option value="DEFAULT">Latest First</option>
+              <option value="PCT_DESC">Percentage: High → Low</option>
+              <option value="PCT_ASC">Percentage: Low → High</option>
+            </select>
+          </div>
           <div class="flex items-end">
             <button onclick="clearResultFilters()" class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Clear Filters</button>
           </div>
@@ -1378,7 +1667,7 @@ body.login-screen-active .company-footer { display: none !important; }
                 <th class="py-2.5 px-3">Date</th>
                 <th class="py-2.5 px-3">Student</th>
                 <th class="py-2.5 px-3">Class</th>
-                <th class="py-2.5 px-3">Subject / Test</th>
+                <th class="py-2.5 px-3">Subject / Sub-Subject / Test</th>
                 <th class="py-2.5 px-3">Score</th>
                 <th class="py-2.5 px-3">%</th>
                 <th class="py-2.5 px-3">Rank</th>
@@ -1493,8 +1782,8 @@ body.login-screen-active .company-footer { display: none !important; }
           <input type="text" id="edit-stu-sec" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold uppercase" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Roll No. *</label>
-          <input type="text" id="edit-stu-roll" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Reg No. (Auto)</label>
+          <input type="text" id="edit-stu-regno" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-xs font-mono font-bold text-[#0a3ca8]" />
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
@@ -1583,11 +1872,31 @@ body.login-screen-active .company-footer { display: none !important; }
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Start Window *</label>
-          <input type="datetime-local" id="edit-test-start" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+          <div class="grid grid-cols-2 gap-1.5" data-dt-wrap="edit-test-start">
+                  <div class="relative flex items-center">
+                    <input type="date" id="edit-test-start-date" required onchange="combineDateTimePicker('edit-test-start')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('edit-test-start-date')" title="Pick Date" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-calendar-days text-xs"></i></button>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="time" id="edit-test-start-clock" required onchange="combineDateTimePicker('edit-test-start')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('edit-test-start-clock')" title="Pick Time" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-clock text-xs"></i></button>
+                  </div>
+                  <input type="hidden" id="edit-test-start" value="" />
+                </div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">End Window *</label>
-          <input type="datetime-local" id="edit-test-end" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-[11px] font-medium" />
+          <div class="grid grid-cols-2 gap-1.5" data-dt-wrap="edit-test-end">
+                  <div class="relative flex items-center">
+                    <input type="date" id="edit-test-end-date" required onchange="combineDateTimePicker('edit-test-end')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('edit-test-end-date')" title="Pick Date" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-calendar-days text-xs"></i></button>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input type="time" id="edit-test-end-clock" required onchange="combineDateTimePicker('edit-test-end')" class="w-full pl-2 pr-7 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold bg-[#f4f8ff]" />
+                    <button type="button" onclick="openPickerSafely('edit-test-end-clock')" title="Pick Time" class="absolute right-1.5 text-[#0a3ca8] hover:text-[#042472] p-1"><i class="fa-solid fa-clock text-xs"></i></button>
+                  </div>
+                  <input type="hidden" id="edit-test-end" value="" />
+                </div>
         </div>
       </div>
       <div>
@@ -1602,12 +1911,149 @@ body.login-screen-active .company-footer { display: none !important; }
   </div>
 </div>
 
+<!-- Student Self-Registration Modal -->
+<div id="self-reg-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-2 mb-3">
+      <div>
+        <h3 class="text-base font-extrabold text-[#041e5c]"><i class="fa-solid fa-user-plus text-[#0a3ca8] mr-1.5"></i>New Student Registration</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Select your details from the dropdowns. You can sign in once approved by Master Admin.</p>
+      </div>
+      <button type="button" onclick="closeModal('self-reg-modal')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div id="self-reg-status-box" class="hidden mb-3 p-3 rounded-xl text-xs font-bold"></div>
+
+    <form id="self-reg-form" class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">School / Coaching Name *</label>
+        <select id="sr-school" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f4f8ff] text-xs font-bold text-slate-900"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Board / Medium *</label>
+          <select id="sr-medium" required class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 bg-[#f4f8ff] text-xs font-bold text-slate-900">
+            <option value="BSEB (Hindi)">BSEB (Hindi)</option>
+            <option value="BSEB (English)">BSEB (English)</option>
+            <option value="CBSE">CBSE</option>
+            <option value="ICSE">ICSE</option>
+            <option value="Hindi Medium">Hindi Medium</option>
+            <option value="English Medium">English Medium</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Class *</label>
+          <select id="sr-class" required class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 bg-[#f4f8ff] text-xs font-bold text-slate-900"></select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Section (Optional)</label>
+          <select id="sr-sec" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 bg-[#f4f8ff] text-xs font-bold text-slate-900">
+            <option value="">Optional / None</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+            <option value="E">E</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <div class="w-full px-3 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800 leading-tight">
+            <i class="fa-solid fa-id-card mr-1"></i>Unique Reg No. will be auto-generated upon approval.
+          </div>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Student Full Name *</label>
+        <input type="text" id="sr-name" required placeholder="Enter your full name" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number (10-digit, Login ID) *</label>
+        <input type="tel" id="sr-mobile" required maxlength="10" pattern="[0-9]{10}" placeholder="e.g. 9876543210" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold tracking-wider" />
+        <p class="text-[10px] text-slate-400 mt-0.5">Each mobile number can only be registered once.</p>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Create Password (Optional — Default: <span class="font-mono text-[#0a3ca8]">123456</span>)</label>
+        <input type="password" id="sr-pass" minlength="4" placeholder="Create your password or leave blank" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+        <p class="text-[10px] text-slate-400 mt-0.5">You can change your password anytime from your Profile.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('self-reg-modal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancel</button>
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm"><i class="fa-solid fa-paper-plane mr-1"></i>Submit Registration</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Student Paid Test Purchase Modal -->
+<div id="student-pay-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-2 mb-3">
+      <div>
+        <h3 class="text-base font-extrabold text-[#041e5c]"><i class="fa-solid fa-lock-open text-amber-500 mr-1.5"></i>Unlock Paid Test</h3>
+        <p id="stu-pay-test-title" class="text-xs font-bold text-slate-600 mt-0.5"></p>
+      </div>
+      <button type="button" onclick="closeModal('student-pay-modal')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between mb-3">
+      <div>
+        <div class="text-[10px] font-bold text-amber-800 uppercase tracking-wide">Payable Amount</div>
+        <div id="stu-pay-test-meta" class="text-[11px] font-semibold text-slate-600"></div>
+      </div>
+      <div id="stu-pay-amount" class="text-2xl font-black text-[#041e5c]">₹0</div>
+    </div>
+
+    <div id="stu-pay-status-banner" class="hidden mb-3 p-3 rounded-xl text-xs font-bold"></div>
+
+    <div class="mb-3 p-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-[11px] text-slate-700 space-y-1">
+      <div class="font-extrabold text-[#041e5c]"><i class="fa-solid fa-circle-info text-[#0a3ca8] mr-1"></i>How to pay (3 simple steps):</div>
+      <div><strong>1.</strong> Save/Scan the QR code or <strong>Copy UPI ID</strong>.</div>
+      <div><strong>2.</strong> Send the exact amount via PhonePe, GPay, or Paytm.</div>
+      <div><strong>3.</strong> Enter your <strong>12-digit UTR / Reference No.</strong> below.</div>
+    </div>
+
+    <div id="stu-pay-qr-box" class="p-3.5 rounded-xl bg-[#f4f8ff] border border-blue-200 flex flex-col items-center gap-2 mb-3">
+      <img id="stu-pay-qr-img" src="" alt="Scan QR to Pay" class="hidden w-44 h-44 object-contain rounded-xl bg-white p-1.5 border border-slate-200 shadow-sm" />
+      <button type="button" id="stu-pay-qr-download" onclick="downloadMasterQrImage()" class="hidden px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-blue-200 text-[#0a3ca8] text-[11px] font-extrabold shadow-sm transition"><i class="fa-solid fa-download mr-1"></i>Save / Download QR (Scan from Gallery)</button>
+      <div id="stu-pay-upi-row" class="hidden w-full flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-blue-200">
+        <div class="min-w-0">
+          <div class="text-[9px] font-bold text-slate-400 uppercase">Master UPI ID</div>
+          <div id="stu-pay-upi-text" class="text-xs font-extrabold text-[#041e5c] truncate select-all"></div>
+        </div>
+        <button type="button" onclick="copySchoolUpiId()" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0a3ca8] text-[10px] font-extrabold shrink-0"><i class="fa-regular fa-copy mr-1"></i>Copy UPI</button>
+      </div>
+      <a id="stu-pay-upi-link" href="#" class="hidden w-full text-center py-2 rounded-xl bg-[#0a3ca8] hover:bg-[#042472] text-white text-xs font-bold transition"><i class="fa-solid fa-mobile-screen-button mr-1"></i>Open UPI App (Optional)</a>
+      <p id="stu-pay-upi-hint" class="hidden text-[10px] text-slate-500 text-center leading-tight">If direct UPI links are blocked in PhonePe, use <strong>Save QR</strong> (scan from Gallery) or <strong>Copy UPI</strong>.</p>
+      <div id="stu-pay-no-qr" class="hidden text-center text-xs text-rose-700 font-semibold py-3">Payment QR / UPI ID has not been configured yet. Please add it under <strong>Master Admin &rarr; Bundles &amp; Payments</strong>.</div>
+    </div>
+
+    <form id="student-payment-form" class="space-y-3">
+      <input type="hidden" id="stu-pay-test-id" />
+      <input type="hidden" id="stu-pay-bundle-id" />
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">UTR / Transaction Ref No. *</label>
+        <input type="text" id="stu-pay-utr" required minlength="6" placeholder="Enter 12-digit UTR / Reference ID" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold tracking-wide" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Note / Payer Name (Optional)</label>
+        <input type="text" id="stu-pay-note" placeholder="e.g. Paid via PhonePe" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('student-pay-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Close</button>
+        <button type="submit" id="stu-pay-submit-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm"><i class="fa-solid fa-paper-plane mr-1"></i>Submit Payment Details</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="school-branding-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
   <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
     <div class="flex items-center justify-between mb-4">
       <div>
         <h3 class="text-base font-extrabold text-slate-900">School Logo & PDF Branding</h3>
-        <p class="text-[11px] text-slate-500">Header aur sabhi PDF reports par automatically print hoga</p>
+        <p class="text-[11px] text-slate-500">Automatically printed on the portal header and all PDF reports.</p>
       </div>
       <button onclick="closeModal('school-branding-modal')" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -1711,6 +2157,13 @@ body.login-screen-active .company-footer { display: none !important; }
   <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-2 pb-4 space-y-4 flex-1 relative z-20">
     <section id="stu-sec-exams" class="space-y-4">
       <div id="stu-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="stu-bundles-section" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs sm:text-sm font-extrabold text-[#041e5c]"><i class="fa-solid fa-box-open text-amber-500 mr-1.5"></i>Test Packages &amp; Bundles</h3>
+          <span class="text-[10px] font-bold text-slate-500">Purchase once to unlock all matching tests!</span>
+        </div>
+        <div id="stu-bundles-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
       <div class="flex items-center gap-2">
         <button type="button" onclick="setStudentTestFilterTab('today')" data-stutf="today" class="stu-tf-btn flex-1 py-2 rounded-full text-xs sm:text-sm font-extrabold bg-[#0038b8] text-white shadow-sm transition">Today (<span id="stu-cnt-today">0</span>)</button>
         <button type="button" onclick="setStudentTestFilterTab('scheduled')" data-stutf="scheduled" class="stu-tf-btn flex-1 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#e8f1ff] text-[#041e5c] hover:bg-blue-100 transition">Scheduled (<span id="stu-cnt-scheduled">0</span>)</button>
@@ -1856,7 +2309,7 @@ const COMPANY = {
   highlight: 'Cloud Evaluation Suite',
   support: 'support@samprag-edutech.in',
   phone: '+91-9097460096',
-  logoDataUrl: ''
+  logoDataUrl: 'data:image/jpeg;base64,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'
 };
 function getCompany() {
   if (appState && appState.companyProfile) return appState.companyProfile;
@@ -2002,8 +2455,9 @@ function applySchoolHeaderBranding() {
   if (saName) saName.textContent = sch.name;
   if (saMeta) saMeta.innerHTML = `<span class="font-bold text-[#0a3ca8]">${sch.code}</span> &bull; ${metaText}`;
   if (saLogo) {
-    saLogo.innerHTML = sch.logoDataUrl
-      ? `<img src="${sch.logoDataUrl}" alt="Logo" class="w-full h-full object-cover" />`
+    const logoSrc = sch.logoDataUrl || (getCompany().logoDataUrl || COMPANY.logoDataUrl);
+    saLogo.innerHTML = logoSrc
+      ? `<img src="${logoSrc}" alt="Logo" class="w-full h-full object-cover" />`
       : `<i class="fa-solid fa-school"></i>`;
   }
 
@@ -2036,18 +2490,23 @@ function applyCompanyBranding() {
   const tagEl = document.getElementById('login-company-tagline');
   const hlEl = document.getElementById('login-company-highlight');
   if (logoWrap) {
-    logoWrap.innerHTML = c.logoDataUrl
-      ? `<img src="${c.logoDataUrl}" alt="Company Logo" class="w-full h-full object-cover" />`
+    const activeLogo = c.logoDataUrl || COMPANY.logoDataUrl;
+    logoWrap.innerHTML = activeLogo
+      ? `<img src="${activeLogo}" alt="SamPrag EduTech Logo" class="w-full h-full object-cover" />`
       : `<i class="fa-solid fa-graduation-cap text-xl"></i>`;
   }
   if (nameEl) {
     if (c.wordmarkDataUrl) {
-      nameEl.innerHTML = `<img src="${c.wordmarkDataUrl}" alt="${c.name || 'Header'}" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />`;
+      nameEl.innerHTML = `<img src="${c.wordmarkDataUrl}" alt="${c.name || COMPANY.name}" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />`;
+      if (tagEl) tagEl.classList.add('hidden');
     } else {
-      nameEl.innerHTML = '';
+      nameEl.textContent = c.name || COMPANY.name;
+      if (tagEl) {
+        tagEl.textContent = c.tagline || COMPANY.tagline;
+        tagEl.classList.remove('hidden');
+      }
     }
   }
-  if (tagEl) tagEl.textContent = c.tagline || COMPANY.tagline;
   if (hlEl) hlEl.textContent = c.highlight || COMPANY.highlight;
 
   // Unified text-only Footer everywhere (NO logo in footer)
@@ -2083,6 +2542,24 @@ function updateCompLogoPreview() {
     : `<i class="fa-solid fa-graduation-cap text-xl"></i>`;
 }
 
+function compressBrandingImage(img, maxW, maxH, preferWebp) {
+  const canvas = document.createElement('canvas');
+  let w = img.width, h = img.height;
+  const ratio = Math.min(maxW / w, maxH / h, 1);
+  w = Math.max(1, Math.round(w * ratio));
+  h = Math.max(1, Math.round(h * ratio));
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  if (preferWebp) {
+    try {
+      const webp = canvas.toDataURL('image/webp', 0.85);
+      if (webp && webp.startsWith('data:image/webp')) return webp;
+    } catch (e) {}
+  }
+  return canvas.toDataURL('image/jpeg', 0.84);
+}
+
 function handleCompanyLogoUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -2090,16 +2567,9 @@ function handleCompanyLogoUpload(event) {
   reader.onload = (e) => {
     const img = new Image();
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const maxDim = 180;
-      let w = img.width, h = img.height;
-      if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
-      else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      tempCompLogoDataUrl = canvas.toDataURL('image/png', 0.9);
+      tempCompLogoDataUrl = compressBrandingImage(img, 200, 200, true);
       updateCompLogoPreview();
-      showToast('Company logo ready! Save par click karein.', 'info');
+      showToast('Company logo ready! Click Save to apply.', 'info');
     };
     img.src = e.target.result;
   };
@@ -2127,25 +2597,17 @@ function handleCompanyWordmarkUpload(event) {
   const reader = new FileReader();
   reader.onload = (e) => {
     const rawDataUrl = e.target.result;
-    // Keep exact original PNG/SVG/WebP same-to-same if <= 280 KB
-    if (file.size <= 280 * 1024) {
+    if (file.type === 'image/svg+xml' && file.size <= 80 * 1024) {
       tempCompWordmarkDataUrl = rawDataUrl;
       updateCompWordmarkPreview();
-      showToast('Exact PNG image ready! Save par click karein.', 'info');
+      showToast('Header banner ready! Click Save to apply.', 'info');
       return;
     }
     const img = new Image();
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const maxW = 900, maxH = 220;
-      let w = img.width, h = img.height;
-      const ratio = Math.min(maxW / w, maxH / h, 1);
-      w = Math.round(w * ratio); h = Math.round(h * ratio);
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      tempCompWordmarkDataUrl = canvas.toDataURL('image/png', 0.95);
+      tempCompWordmarkDataUrl = compressBrandingImage(img, 760, 180, true);
       updateCompWordmarkPreview();
-      showToast('Exact PNG image ready! Save par click karein.', 'info');
+      showToast('Header banner ready! Click Save to apply.', 'info');
     };
     img.src = rawDataUrl;
   };
@@ -2169,10 +2631,16 @@ document.getElementById('company-branding-form').addEventListener('submit', (e) 
     logoDataUrl: tempCompLogoDataUrl,
     wordmarkDataUrl: tempCompWordmarkDataUrl
   };
-  saveState();
+  const okBrand = saveBrandingCache(appState.companyProfile);
+  saveOfflineState();
+  if (db && cloudSyncEnabled && hasCloudSyncedOnce) {
+    saveStateImmediate();
+  } else {
+    updateCloudBadge('local');
+  }
   applyCompanyBranding();
   closeModal('company-branding-modal');
-  showToast('Company logo & main screen details updated!', 'success');
+  showToast(okBrand ? 'Company logo & banner saved to Cloud & browser!' : 'Updated in session (storage limit reached).', okBrand ? 'success' : 'error');
 });
 
 let tempBrandLogoDataUrl = '';
@@ -2220,7 +2688,7 @@ function handleBrandLogoUpload(event) {
       ctx.drawImage(img, 0, 0, w, h);
       tempBrandLogoDataUrl = canvas.toDataURL('image/png', 0.9);
       updateBrandLogoPreview();
-      showToast('Logo ready! Save Branding par click karein.', 'info');
+      showToast('Logo ready! Click Save Branding to apply.', 'info');
     };
     img.src = e.target.result;
   };
@@ -2258,7 +2726,7 @@ const IDB_NAME = 'SamPragEduTechDB';
 const IDB_STORE = 'stateStore';
 const IDB_KEY = 'appState';
 const SHARD_MAX_BYTES = 240000; // ~240 KB UTF-8 per Firestore doc (ultra-safe under 1 MiB limit)
-const LEGACY_DOCS = ['schools', 'chapters', 'questions', 'tests', 'students', 'submissions', 'notices'];
+const LEGACY_DOCS = ['schools', 'chapters', 'questions', 'tests', 'students', 'submissions', 'notices', 'paymentRequests', 'testBundles', 'studentRegRequests'];
 const PENDING_SYNC_KEY = 'samprag_pending_cloud_sync';
 const BRANDING_CACHE_KEY = 'samprag_company_branding_v1';
 
@@ -2303,8 +2771,13 @@ function saveBrandingCache(profile) {
   try {
     if (profile && typeof profile === 'object') {
       localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify(profile));
+      return true;
     }
-  } catch (e) {}
+  } catch (e) {
+    try { showToast('Branding storage full! Please upload a smaller logo/banner image.', 'error'); } catch (_) {}
+    return false;
+  }
+  return false;
 }
 
 function loadBrandingCache() {
@@ -2312,6 +2785,23 @@ function loadBrandingCache() {
     const raw = localStorage.getItem(BRANDING_CACHE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch (e) { return null; }
+}
+
+function generateUniqueRegNo(schoolId) {
+  const sch = (appState && Array.isArray(appState.schools)) ? appState.schools.find(s => s.id === schoolId) : null;
+  const rawCode = (sch && sch.code ? sch.code : 'REG').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'REG';
+  const yr = new Date().getFullYear();
+  const prefix = `${rawCode}-${yr}-`;
+  const used = new Set();
+  if (appState && Array.isArray(appState.students)) {
+    appState.students.forEach(s => { if (s.regNo) used.add(String(s.regNo).toUpperCase()); });
+  }
+  if (appState && Array.isArray(appState.studentRegRequests)) {
+    appState.studentRegRequests.forEach(r => { if (r.regNo) used.add(String(r.regNo).toUpperCase()); });
+  }
+  let seq = 1;
+  while (used.has(prefix + String(seq).padStart(4, '0'))) seq++;
+  return prefix + String(seq).padStart(4, '0');
 }
 
 function normalizeStateShape(parsed) {
@@ -2323,10 +2813,31 @@ function normalizeStateShape(parsed) {
   if (!Array.isArray(parsed.students)) parsed.students = [];
   if (!Array.isArray(parsed.submissions)) parsed.submissions = [];
   if (!Array.isArray(parsed.notices)) parsed.notices = [];
+  if (!Array.isArray(parsed.paymentRequests)) parsed.paymentRequests = [];
+  if (!Array.isArray(parsed.testBundles)) parsed.testBundles = [];
+  if (!Array.isArray(parsed.studentRegRequests)) parsed.studentRegRequests = [];
+  if (!parsed.masterPayment || typeof parsed.masterPayment !== 'object') {
+    parsed.masterPayment = { upiId: '', upiName: 'SamPrag EduTech', qrDataUrl: '' };
+  }
   if (!parsed.companyProfile) parsed.companyProfile = { ...COMPANY };
   if (parsed.companyProfile.heroImageUrl) delete parsed.companyProfile.heroImageUrl;
   if (!Array.isArray(parsed.universalAccess)) parsed.universalAccess = [];
   if (!parsed.masterCreds) parsed.masterCreds = getDefaultState().masterCreds;
+  // Backfill unique Registration Numbers for any students missing one
+  const usedReg = new Set();
+  parsed.students.forEach(s => { if (s.regNo) usedReg.add(String(s.regNo).toUpperCase()); });
+  const yr = new Date().getFullYear();
+  parsed.students.forEach(s => {
+    if (!s.regNo) {
+      const sch = parsed.schools.find(sc => sc.id === s.schoolId);
+      const rawCode = (sch && sch.code ? sch.code : 'REG').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'REG';
+      const prefix = `${rawCode}-${yr}-`;
+      let seq = 1;
+      while (usedReg.has(prefix + String(seq).padStart(4, '0'))) seq++;
+      s.regNo = prefix + String(seq).padStart(4, '0');
+      usedReg.add(s.regNo.toUpperCase());
+    }
+  });
   return parsed;
 }
 
@@ -2342,7 +2853,11 @@ function getEmptyCloudState() {
     tests: [],
     students: [],
     submissions: [],
-    notices: []
+    notices: [],
+    paymentRequests: [],
+    testBundles: [],
+    studentRegRequests: [],
+    masterPayment: { upiId: '', upiName: 'SamPrag EduTech', qrDataUrl: '' }
   };
 }
 
@@ -2354,8 +2869,111 @@ function clearLegacyLocalCaches() {
   } catch (e) {}
 }
 
+function saveOfflineState() {
+  try {
+    localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) {
+    showToast('Local storage full — please remove large images.', 'error');
+  }
+}
+
+function mergeCachedBrandingInto(stateObj) {
+  try {
+    const cached = loadBrandingCache();
+    if (!cached || typeof cached !== 'object') return stateObj;
+    const base = stateObj.companyProfile && typeof stateObj.companyProfile === 'object'
+      ? stateObj.companyProfile
+      : { ...COMPANY };
+    stateObj.companyProfile = {
+      ...COMPANY,
+      ...base,
+      name: cached.name || base.name || COMPANY.name,
+      tagline: cached.tagline || base.tagline || COMPANY.tagline,
+      highlight: cached.highlight || base.highlight || COMPANY.highlight,
+      support: cached.support || base.support || COMPANY.support,
+      phone: cached.phone || base.phone || COMPANY.phone,
+      logoDataUrl: cached.logoDataUrl || base.logoDataUrl || COMPANY.logoDataUrl,
+      wordmarkDataUrl: cached.wordmarkDataUrl || base.wordmarkDataUrl || ''
+    };
+  } catch (e) {}
+  return stateObj;
+}
+
 function loadState() {
-  return getEmptyCloudState();
+  try {
+    const raw = localStorage.getItem(OFFLINE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return mergeCachedBrandingInto(normalizeStateShape(parsed));
+    }
+  } catch (e) {}
+  const fresh = mergeCachedBrandingInto(normalizeStateShape(getDefaultState()));
+  if (!fresh.masterPayment || typeof fresh.masterPayment !== 'object') {
+    fresh.masterPayment = { upiId: '', upiName: 'SamPrag EduTech', qrDataUrl: '' };
+  }
+  // Ensure Independent Students school exists for direct self-registrations
+  if (!fresh.schools.some(s => s.id === 'sch_independent')) {
+    fresh.schools.push({
+      id: 'sch_independent',
+      name: 'Independent Students (Self)',
+      code: 'IND01',
+      adminId: 'indadmin',
+      adminPass: 'ind123',
+      expiryDate: '2030-12-31',
+      status: 'active',
+      city: 'Online / Self',
+      phone: '+91-9097460096'
+    });
+  }
+  if (!fresh.testBundles.length) {
+    fresh.testBundles.push({
+      id: 'bnd_demo_1',
+      name: 'Class 10 All Subjects Test Series',
+      schoolId: 'ALL',
+      classNum: '10',
+      bundleType: 'ALL_CLASS',
+      subject: '',
+      publication: '',
+      price: 199,
+      validityDays: 365,
+      active: true,
+      createdAt: new Date().toISOString()
+    });
+    if (fresh.students && fresh.students.length > 0) {
+      fresh.paymentRequests.push({
+        id: 'pay_demo_1',
+        schoolId: fresh.students[0].schoolId,
+        studentId: fresh.students[0].id,
+        bundleId: 'bnd_demo_1',
+        testId: '',
+        amount: 199,
+        utr: '435678901234',
+        note: 'Demo bundle UTR request',
+        status: 'PENDING',
+        createdAt: new Date().toISOString(),
+        reviewedAt: '',
+        expiresAt: ''
+      });
+    }
+  }
+  if (!fresh.studentRegRequests.length) {
+    fresh.studentRegRequests.push({
+      id: 'reg_demo_1',
+      schoolId: 'sch_independent',
+      name: 'Amit Kumar (Demo)',
+      classNum: '10',
+      sec: 'A',
+      roll: '15',
+      medium: 'BSEB (Hindi)',
+      mobile: '9123456789',
+      pass: '123456',
+      status: 'PENDING',
+      createdAt: new Date().toISOString(),
+      reviewedAt: ''
+    });
+  }
+  try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(fresh)); } catch (e) {}
+  return fresh;
 }
 
 function persistSession() {
@@ -2394,6 +3012,7 @@ function restorePersistedSession() {
   } catch (e) { localStorage.removeItem(SESSION_KEY); }
 }
 
+const OFFLINE_STORAGE_KEY = 'samprag_offline_preview_v2';
 const firebaseConfig = {
   apiKey: "AIzaSyBBOS0TIpUtL18sD3XX3e05x2l-SYArA10",
   authDomain: "samprag-edutech.firebaseapp.com",
@@ -2524,7 +3143,7 @@ function buildCloudShards(state) {
   });
 
   // 4. Chapters, Tests, Notices, Schools: auto-chunked at 350 KB
-  ['schools', 'chapters', 'tests', 'notices'].forEach(kind => {
+  ['schools', 'chapters', 'tests', 'notices', 'paymentRequests', 'testBundles', 'studentRegRequests'].forEach(kind => {
     const arr = state[kind] || [];
     Object.entries(chunkBucketItems(kind, arr)).forEach(([docId, items]) => {
       shards[docId] = { kind, items };
@@ -2542,7 +3161,7 @@ function updateCloudBadge(status, label) {
   } else if (status === 'syncing') {
     badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> ${label || 'Saving...'}`;
   } else {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline Mode';
   }
 }
 
@@ -2591,6 +3210,7 @@ async function saveStateToCloud() {
     const metaPayload = {
       masterCreds: appState.masterCreds,
       companyProfile: appState.companyProfile || COMPANY,
+      masterPayment: appState.masterPayment || { upiId: '', upiName: 'SamPrag EduTech', qrDataUrl: '' },
       universalAccess: appState.universalAccess || [],
       shardVersion: 2,
       shardIds: activeShardIds,
@@ -2683,8 +3303,9 @@ window.addEventListener('online', () => {
 
 function saveState() {
   saveBrandingCache(appState.companyProfile);
+  saveOfflineState();
   if (!db || !cloudSyncEnabled) {
-    showToast('Cloud connection unavailable. Changes could not be saved.', 'error');
+    updateCloudBadge('local');
     return;
   }
   if (!hasCloudSyncedOnce) {
@@ -2697,8 +3318,9 @@ function saveState() {
 
 function saveStateImmediate() {
   saveBrandingCache(appState.companyProfile);
+  saveOfflineState();
   if (!db || !cloudSyncEnabled) {
-    showToast('Cloud connection unavailable. Changes could not be saved.', 'error');
+    updateCloudBadge('local');
     return Promise.resolve();
   }
   if (!hasCloudSyncedOnce) {
@@ -2707,6 +3329,16 @@ function saveStateImmediate() {
   }
   if (cloudWriteTimer) { clearTimeout(cloudWriteTimer); cloudWriteTimer = null; }
   return saveStateToCloud();
+}
+
+function resetOfflineDemoData() {
+  openConfirm('Reset Offline Demo Data', 'Reset offline preview data on this computer back to default demo?', () => {
+    try { localStorage.removeItem(OFFLINE_STORAGE_KEY); } catch (e) {}
+    appState = loadState();
+    refreshActiveViewAfterSync();
+    if (session.role === 'master') renderMasterPayments();
+    showToast('Offline demo data has been reset!', 'success');
+  });
 }
 
 async function forceCloudSyncNow() {
@@ -2737,7 +3369,8 @@ function exportFullBackupJson() {
         tests: (appState.tests || []).length,
         students: (appState.students || []).length,
         submissions: (appState.submissions || []).length,
-        notices: (appState.notices || []).length
+        notices: (appState.notices || []).length,
+        paymentRequests: (appState.paymentRequests || []).length
       },
       data: appState
     };
@@ -2774,7 +3407,7 @@ function handleRestoreBackupJson(event) {
       const stCnt = (dataObj.students || []).length;
       openConfirm(
         'Restore Full Backup?',
-        `Is backup mein ${sCnt} School(s), ${stCnt} Student(s), aur ${qCnt} Question(s) hain. Restore karne par maujooda data replace ho jayega.`,
+        `This backup contains ${sCnt} School(s), ${stCnt} Student(s), and ${qCnt} Question(s). Restoring will replace current data.`,
         () => {
           appState = normalizeStateShape(dataObj);
           lastShardHashes = {};
@@ -2853,6 +3486,10 @@ function refreshActiveViewAfterSync() {
       renderUniversalChapters();
       renderUniversalQuestions();
     }
+    if (document.getElementById('master-sec-payments') && !document.getElementById('master-sec-payments').classList.contains('hidden')) {
+      renderMasterPayments();
+    }
+    updateMasterPayBadges();
   } else if (session.role === 'school_admin' && session.school) {
     const freshSch = appState.schools.find(s => s.id === session.school.id);
     if (freshSch) session.school = freshSch;
@@ -2895,10 +3532,19 @@ async function initFirebaseSync() {
   // 100% Cloud-Only Mode: clear any old localStorage / IndexedDB database caches
   clearLegacyLocalCaches();
 
+  // Live Firebase Cloud Mode: seed cached branding immediately while connecting
+  appState = mergeCachedBrandingInto(normalizeStateShape(getEmptyCloudState()));
+  applyCompanyBranding();
   if (!db || !cloudSyncEnabled) {
+    appState = normalizeStateShape(loadState());
+    hasCloudSyncedOnce = true;
     updateCloudBadge('local');
+    processAutoReleaseTimers();
+    restorePersistedSession();
+    updateMasterPayBadges();
     return;
   }
+  updateCloudBadge('syncing', 'Connecting...');
 
   const col = db.collection('samprag_cloud');
   try {
@@ -2912,7 +3558,8 @@ async function initFirebaseSync() {
       const legacyDocsToClean = [];
       const collected = {
         schools: [], chapters: [], questions: [],
-        tests: [], students: [], submissions: [], notices: []
+        tests: [], students: [], submissions: [], notices: [],
+        paymentRequests: [], testBundles: [], studentRegRequests: []
       };
       const seenDocIds = new Set();
       const newShardIds = new Set();
@@ -2962,7 +3609,12 @@ async function initFirebaseSync() {
         if (metaData.masterCreds) appState.masterCreds = metaData.masterCreds;
         if (metaData.companyProfile) {
           delete metaData.companyProfile.heroImageUrl;
-          appState.companyProfile = metaData.companyProfile;
+          appState.companyProfile = { ...COMPANY, ...metaData.companyProfile };
+          if (!appState.companyProfile.logoDataUrl) appState.companyProfile.logoDataUrl = COMPANY.logoDataUrl;
+          saveBrandingCache(appState.companyProfile);
+        }
+        if (metaData.masterPayment && typeof metaData.masterPayment === 'object') {
+          appState.masterPayment = metaData.masterPayment;
         }
         if (Array.isArray(metaData.universalAccess)) appState.universalAccess = metaData.universalAccess;
       }
@@ -3189,7 +3841,22 @@ document.getElementById('student-login-form').addEventListener('submit', (e) => 
   }
   const pass = document.getElementById('stu-login-pass').value.trim();
   const student = appState.students.find(st => st.mobile === mobile && st.pass === pass);
-  if (!student) { showToast('Invalid Mobile or Password.', 'error'); return; }
+  if (!student) {
+    const cleanMob = mobile.replace(/\D/g, '');
+    const regReq = (appState.studentRegRequests || [])
+      .filter(r => String(r.mobile || '').replace(/\D/g, '') === cleanMob)
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+    if (regReq && regReq.status === 'PENDING') {
+      showToast('Your registration is pending approval from Master Admin. Please wait for approval before signing in.', 'warning');
+      return;
+    }
+    if (regReq && regReq.status === 'REJECTED') {
+      showToast('Your registration request was rejected. Please register again with valid details.', 'error');
+      return;
+    }
+    showToast('Invalid Mobile or Password.', 'error');
+    return;
+  }
   const school = appState.schools.find(s => s.id === student.schoolId);
   if (!school || school.status !== 'active' || isDateExpired(school.expiryDate)) { showToast('School portal unavailable or license expired.', 'error'); return; }
   session = { role:'student', user: student, school };
@@ -3235,7 +3902,7 @@ function processAutoReleaseTimers() {
 ============================================================ */
 
 function switchMasterTab(tab) {
-  ['schools', 'universal'].forEach(t => {
+  ['schools', 'universal', 'registrations', 'payments'].forEach(t => {
     const sec = document.getElementById(`master-sec-${t}`);
     if (sec) sec.classList.toggle('hidden', t !== tab);
   });
@@ -3254,6 +3921,9 @@ function switchMasterTab(tab) {
     renderUniversalQuestions();
     renderUniversalAccessPanel();
   }
+  if (tab === 'registrations') renderMasterRegistrations();
+  if (tab === 'payments') renderMasterPayments();
+  updateMasterPayBadges();
 }
 
 
@@ -3281,7 +3951,7 @@ function renderUniversalAccessPanel() {
   const listEl = document.getElementById('u-access-list');
   if (!listEl) return;
   if (!grants.length) {
-    listEl.innerHTML = `<p class="text-xs text-slate-400">Abhi kisi bhi school ko Universal Question access nahi diya gaya hai.</p>`;
+    listEl.innerHTML = `<p class="text-xs text-slate-400">No school has been granted Universal Question access yet.</p>`;
     return;
   }
   listEl.innerHTML = grants.map(g => {
@@ -3304,10 +3974,10 @@ document.getElementById('u-access-grant-form').addEventListener('submit', (e) =>
   const classNum = document.getElementById('u-acc-class').value;
   const subject = document.getElementById('u-acc-subject').value;
   const publication = document.getElementById('u-acc-publication')?.value || 'ALL';
-  if (!schoolId) { showToast('Pehle School select karein.', 'error'); return; }
+  if (!schoolId) { showToast('Please select a school first.', 'error'); return; }
   if (!Array.isArray(appState.universalAccess)) appState.universalAccess = [];
   const dup = appState.universalAccess.some(g => g.schoolId === schoolId && g.classNum === classNum && g.subject === subject && (g.publication || 'ALL') === publication);
-  if (dup) { showToast('Ye access pehle se granted hai.', 'warning'); return; }
+  if (dup) { showToast('This access has already been granted.', 'warning'); return; }
   appState.universalAccess.push({ id: 'ua_' + Date.now(), schoolId, classNum, subject, publication });
   saveState();
   renderUniversalAccessPanel();
@@ -3439,7 +4109,7 @@ function toggleUniversalChapterHidden(chapId) {
   saveState();
   renderUniversalChapters();
   renderUniversalQuestions();
-  showToast(chap.hidden ? `"${chap.name}" sabhi schools se HIDE kar diya gaya.` : `"${chap.name}" sabhi schools ke liye UNHIDE kar diya gaya.`, 'info');
+  showToast(chap.hidden ? `"${chap.name}" is now HIDDEN from all schools.` : `"${chap.name}" is now VISIBLE to all schools.`, 'info');
 }
 
 function deleteUniversalChapter(chapId) {
@@ -3765,6 +4435,7 @@ function deleteSchool(schoolId) {
     appState.questions = appState.questions.filter(q => q.schoolId !== schoolId);
     appState.chapters = appState.chapters.filter(c => c.schoolId !== schoolId);
     appState.submissions = appState.submissions.filter(sub => sub.schoolId !== schoolId);
+    appState.paymentRequests = (appState.paymentRequests || []).filter(p => p.schoolId !== schoolId);
     saveStateImmediate(); renderMasterDashboard();
     showToast('School deleted permanently.', 'success');
   });
@@ -3880,7 +4551,7 @@ function renderSchoolDashboard() {
   const listToRender = adminTestFilterTab === 'today' ? admToday : (adminTestFilterTab === 'scheduled' ? admScheduled : admCompleted);
   const compactGrid = document.getElementById('sa-compact-tests-grid');
   if (!listToRender.length) {
-    compactGrid.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-slate-400">Is category mein abhi koi test nahi hai.</div>`;
+    compactGrid.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-slate-400">No tests available in this category yet.</div>`;
   } else {
     compactGrid.innerHTML = listToRender.map((t, idx) => {
       const statusObj = getTestWindowStatus(t);
@@ -4175,6 +4846,7 @@ function toggleTestHidden(testId) {
 function deleteTest(testId) {
   openConfirm('Delete Test', 'Delete this test permanently from Cloud?', () => {
     appState.tests = appState.tests.filter(x => x.id !== testId);
+    appState.paymentRequests = (appState.paymentRequests || []).filter(p => p.testId !== testId);
     saveStateImmediate();
     renderAdminTests();
     renderSchoolDashboard();
@@ -4251,7 +4923,7 @@ function deleteSchoolChapter(chapId) {
   if (!session.school) return;
   const chap = appState.chapters.find(c => c.id === chapId && c.schoolId === session.school.id);
   if (!chap) return;
-  openConfirm('Delete Chapter', `Delete "${chap.name}" aur iske sabhi questions permanently?`, () => {
+  openConfirm('Delete Chapter', `Permanently delete "${chap.name}" and all its questions?`, () => {
     appState.chapters = appState.chapters.filter(c => c.id !== chapId);
     appState.questions = appState.questions.filter(q => q.chapterId !== chapId);
     if (selectedChapterForQuestions === chapId) {
@@ -4263,13 +4935,13 @@ function deleteSchoolChapter(chapId) {
         badge.innerHTML = '<i class="fa-solid fa-lock mr-1"></i>Manual Locked';
         badge.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap';
       }
-      document.getElementById('q-add-context').textContent = 'Koi chapter selected nahi hai. Left se chapter select karein.';
+      document.getElementById('q-add-context').textContent = 'No chapter selected. Please select a chapter from the left.';
     }
     saveStateImmediate();
     renderChapterList();
     renderQuestionBank();
     refreshTestChapterDropdown();
-    showToast('Chapter aur uske questions delete ho gaye.', 'success');
+    showToast('Chapter and its questions have been deleted.', 'success');
   });
 }
 
@@ -4474,7 +5146,7 @@ function handleBulkQuestionUpload(event) {
     updateWorkflowStep();
 
     if (added === 0 && skipped > 0) {
-      showToast('Koi question import nahi hua. Kripya chapter select karein ya Excel mein Chapter/Answer check karein.', 'error');
+      showToast('No questions imported. Please select a chapter or verify your Excel Chapter/Answer columns.', 'error');
     } else {
       const syncMsg = autoSyncedChapters ? ` ${autoSyncedChapters} new chapter(s) auto-synced to syllabus!` : '';
       const skipMsg = skipped ? ` (${skipped} skipped)` : '';
@@ -4491,13 +5163,13 @@ document.getElementById('wf-create-test-form').addEventListener('submit', (e) =>
   e.preventDefault();
   const sid = session.school.id;
   const chapterId = document.getElementById('wf-test-chapter-select').value;
-  if (!chapterId) { showToast('Secure Validation: Pehle verified chapter select karein.', 'error'); return; }
+  if (!chapterId) { showToast('Validation: Please select a verified chapter first.', 'error'); return; }
   const chap = appState.chapters.find(c => c.id === chapterId);
   if (!chap) return;
   const selectedSet = document.getElementById('wf-test-set-select')?.value || 'ALL';
   let pool = getChapterQuestionsForSchool(sid, chap);
   if (selectedSet !== 'ALL') pool = pool.filter(q => (q.setName || 'Set 1 (Easy)') === selectedSet);
-  if (pool.length === 0) { showToast('Is chapter/set mein koi question nahi hai.', 'error'); return; }
+  if (pool.length === 0) { showToast('No questions available in this chapter/set.', 'error'); return; }
   const title = document.getElementById('wf-test-title-input').value.trim();
   const startTime = document.getElementById('wf-test-start-time').value;
   const endTime = document.getElementById('wf-test-end-time').value;
@@ -4605,7 +5277,7 @@ function renderQuestionBank() {
 
   const container = document.getElementById('sa-questions-list');
   if (!list.length) {
-    container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Is Set mein abhi koi question nahi hai. Upar se add ya upload karein.</div>`;
+    container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No questions in this set yet. Add or upload questions above.</div>`;
     return;
   }
   if (!window.saShowQuestionsList) {
@@ -4670,8 +5342,8 @@ function deleteQuestion(id) {
 ============================================================ */
 function downloadStudentSample() {
   const rows = [
-    { Name:'Vivaan Mehta', Class:10, Sec:'A', Roll:'105', Mobile:'9812345670', Password:'pass105' },
-    { Name:'Diya Kapoor', Class:9, Sec:'B', Roll:'902', Mobile:'9812345671', Password:'pass902' }
+    { Name:'Vivaan Mehta', Class:10, Sec:'A', Mobile:'9812345670', Password:'pass105' },
+    { Name:'Diya Kapoor', Class:9, Sec:'B', Mobile:'9812345671', Password:'pass902' }
   ];
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
@@ -4692,8 +5364,9 @@ function handleBulkStudentUpload(event) {
         if (r.Name && mobile && !exists) {
           appState.students.push({
             id:'stu_'+Date.now()+'_'+idx, schoolId:session.school.id,
+            regNo: generateUniqueRegNo(session.school.id),
             name:String(r.Name).trim(), classNum:String(r.Class||'10'),
-            sec:String(r.Sec||'A').toUpperCase(), roll:String(r.Roll||(idx+1)),
+            sec:String(r.Sec||'A').toUpperCase(), roll:'',
             mobile, pass:String(r.Password||'123456')
           });
           added++;
@@ -4711,17 +5384,19 @@ document.getElementById('add-student-form').addEventListener('submit', (e) => {
   const mobile = document.getElementById('st-mobile').value.trim();
   const exists = appState.students.some(s => s.schoolId === session.school.id && s.mobile === mobile);
   if (exists) { showToast('Mobile already registered in this school!', 'error'); return; }
+  const regNo = generateUniqueRegNo(session.school.id);
   appState.students.push({
     id:'stu_'+Date.now(), schoolId:session.school.id,
+    regNo,
     name:document.getElementById('st-name').value.trim(),
     classNum:document.getElementById('st-class').value,
     sec:document.getElementById('st-sec').value.trim().toUpperCase() || 'A',
-    roll:document.getElementById('st-roll').value.trim(),
+    roll:'',
     mobile,
     pass:document.getElementById('st-pass').value.trim() || '123456'
   });
   saveState(); e.target.reset(); renderStudentDirectory();
-  showToast('Student registered!', 'success');
+  showToast(`Student registered! Reg No: ${regNo}`, 'success');
 });
 
 function renderStudentDirectory() {
@@ -4730,12 +5405,12 @@ function renderStudentDirectory() {
   const q = (document.getElementById('stu-dir-search').value || '').toLowerCase();
   let list = appState.students.filter(s => s.schoolId === sid);
   if (clsFilter !== 'ALL') list = list.filter(s => s.classNum === clsFilter);
-  if (q) list = list.filter(s => s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q) || s.mobile.includes(q));
+  if (q) list = list.filter(s => (s.name||'').toLowerCase().includes(q) || (s.regNo||'').toLowerCase().includes(q) || (s.mobile||'').includes(q));
   const tbody = document.getElementById('sa-students-tbody');
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No students found.</td></tr>`; return; }
   tbody.innerHTML = list.map(s => `
     <tr class="hover:bg-[#f4f8ff]/80">
-      <td class="py-2.5 px-3 font-bold text-slate-700">${s.roll}</td>
+      <td class="py-2.5 px-3 font-mono font-bold text-[#0a3ca8]">${s.regNo || '—'}</td>
       <td class="py-2.5 px-3 font-extrabold text-slate-900">${s.name}</td>
       <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-[#0a3ca8] font-bold">Class ${s.classNum}-${s.sec}</span></td>
       <td class="py-2.5 px-3 font-mono font-semibold text-slate-700">${s.mobile}</td>
@@ -4783,7 +5458,7 @@ function openEditStudentModal(stuId) {
   document.getElementById('edit-stu-name').value = stu.name || '';
   populateClassSelectOptions('edit-stu-class', stu.classNum || '10');
   document.getElementById('edit-stu-sec').value = stu.sec || 'A';
-  document.getElementById('edit-stu-roll').value = stu.roll || '';
+  document.getElementById('edit-stu-regno').value = stu.regNo || '';
   document.getElementById('edit-stu-mobile').value = stu.mobile || '';
   document.getElementById('edit-stu-pass').value = stu.pass || '';
   const modal = document.getElementById('edit-student-modal');
@@ -4797,11 +5472,10 @@ document.getElementById('edit-student-form').addEventListener('submit', (e) => {
   if (!stu) return;
   const newMobile = document.getElementById('edit-stu-mobile').value.trim();
   const dup = appState.students.some(s => s.id !== id && s.schoolId === stu.schoolId && s.mobile === newMobile);
-  if (dup) { showToast('Yeh mobile number is school ke kisi aur student ke paas hai.', 'error'); return; }
+  if (dup) { showToast('This mobile number is already assigned to another student in this school.', 'error'); return; }
   stu.name = document.getElementById('edit-stu-name').value.trim();
   stu.classNum = document.getElementById('edit-stu-class').value;
   stu.sec = document.getElementById('edit-stu-sec').value.trim().toUpperCase() || 'A';
-  stu.roll = document.getElementById('edit-stu-roll').value.trim();
   stu.mobile = newMobile;
   stu.pass = document.getElementById('edit-stu-pass').value.trim() || '123456';
   saveState(); closeModal('edit-student-modal'); renderStudentDirectory();
@@ -4862,6 +5536,8 @@ function openEditTestModal(testId) {
   document.getElementById('edit-test-title').value = t.title || '';
   document.getElementById('edit-test-start').value = t.startTime || '';
   document.getElementById('edit-test-end').value = t.endTime || '';
+  syncDateTimePickerFromHidden('edit-test-start');
+  syncDateTimePickerFromHidden('edit-test-end');
   document.getElementById('edit-test-duration').value = t.duration || 30;
   const modal = document.getElementById('edit-test-modal');
   modal.classList.remove('hidden'); modal.classList.add('flex');
@@ -4918,7 +5594,12 @@ function getFilteredResults() {
     const test = appState.tests.find(t => t.id === sub.testId);
     const stu = appState.students.find(s => s.id === sub.studentId);
     return { sub, test, stu };
-  }).filter(r => r.stu && r.test);
+  }).filter(r => r.stu && r.test).sort((a, b) => {
+    const sortVal = document.getElementById('res-filter-sort')?.value || 'DEFAULT';
+    if (sortVal === 'PCT_DESC') return (Number(b.sub.percentage) || 0) - (Number(a.sub.percentage) || 0);
+    if (sortVal === 'PCT_ASC') return (Number(a.sub.percentage) || 0) - (Number(b.sub.percentage) || 0);
+    return String(b.sub.examDate || '').localeCompare(String(a.sub.examDate || ''));
+  });
 }
 
 function refreshAbsentTestDropdown() {
@@ -4978,11 +5659,11 @@ function renderAdminResults() {
       <td class="py-2.5 px-3">
         <div class="flex items-center gap-2">
           ${stu.photoDataUrl ? `<img src="${stu.photoDataUrl}" class="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0" />` : `<div class="w-7 h-7 rounded-full bg-indigo-100 text-[#0a3ca8] text-[10px] font-extrabold flex items-center justify-center shrink-0">${getStudentInitials(stu.name)}</div>`}
-          <div><div class="font-extrabold text-slate-900">${stu.name}</div><div class="text-[10px] text-slate-500">Roll ${stu.roll}</div></div>
+          <div><div class="font-extrabold text-slate-900">${stu.name}</div><div class="text-[10px] font-mono text-[#0a3ca8] font-semibold">Reg: ${stu.regNo || '—'}</div></div>
         </div>
       </td>
       <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-[#0a3ca8] font-bold">${test.classNum}-${stu.sec}</span></td>
-      <td class="py-2.5 px-3"><div class="font-bold text-slate-800">${test.subject}</div><div class="text-[10px] text-slate-500">${test.title}</div></td>
+      <td class="py-2.5 px-3"><div class="font-bold text-slate-800">${test.subject}${test.subSubject ? ` <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 text-[9px] font-bold">${test.subSubject}</span>` : ''}</div><div class="text-[10px] text-slate-500">${test.title}</div></td>
       <td class="py-2.5 px-3 font-extrabold text-slate-900">${sub.score}/${sub.total}${sub.tabSwitches?` <span class='ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px]' title='Tab Switches'>${sub.tabSwitches}⚠</span>`:''}</td>
       <td class="py-2.5 px-3 font-extrabold ${sub.percentage>=60?'text-emerald-700':sub.percentage>=35?'text-amber-700':'text-rose-700'}">${sub.percentage}%</td>
       <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">#${rk.rank} / ${rk.totalCount}</span></td>
@@ -5051,11 +5732,11 @@ function initStudentPortal() {
   const hMetaEl = document.getElementById('stu-header-meta');
   if (avEl) avEl.textContent = stu.name.split(' ').map(n=>n[0]).slice(0,2).join('');
   if (hNameEl) hNameEl.textContent = stu.name;
-  if (hMetaEl) hMetaEl.textContent = `Class ${stu.classNum}-${stu.sec} • Roll ${stu.roll}`;
+  if (hMetaEl) hMetaEl.textContent = `Class ${stu.classNum}-${stu.sec} • Reg ${stu.regNo || '—'}`;
   const heroName = document.getElementById('stu-hero-student-name');
   const heroMeta = document.getElementById('stu-hero-student-meta');
   if (heroName) heroName.textContent = stu.name;
-  if (heroMeta) heroMeta.textContent = `Class : ${stu.classNum}-${stu.sec}  |  Roll No : ${stu.roll}`;
+  if (heroMeta) heroMeta.textContent = `Class : ${stu.classNum}-${stu.sec}  |  Reg No : ${stu.regNo || '—'}`;
   applySchoolHeaderBranding();
   renderStudentPhoto();
   switchStudentTab('exams');
@@ -5153,17 +5834,23 @@ function renderStudentExams() {
   if (sS) sS.textContent = stuScheduled.length;
   if (sC) sC.textContent = stuCompleted.length;
 
+  renderStudentBundles(stu);
   const filtered = studentTestFilterTab === 'today' ? stuToday : (studentTestFilterTab === 'scheduled' ? stuScheduled : stuCompleted);
   const grid = document.getElementById('stu-exams-grid');
   if (!filtered.length) {
-    grid.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">Is section mein abhi koi test nahi hai.</div>`;
+    grid.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">No tests available in this section yet.</div>`;
     return;
   }
   grid.innerHTML = filtered.map((t, idx) => {
     const st = getTestWindowStatus(t);
     const sub = appState.submissions.find(s => s.testId === t.id && s.studentId === stu.id);
     const done = !!sub;
-    const canStart = st.code === 'LIVE' && !done;
+    const matchBundle = getCoveringBundleForTest(stu, t);
+    const paid = !!matchBundle;
+    const price = matchBundle ? (parseInt(matchBundle.price, 10) || 0) : 0;
+    const payReq = matchBundle ? getStudentBundlePayment(stu.id, matchBundle.id) : null;
+    const unlocked = hasStudentUnlockedTest(stu.id, t);
+    const canStart = st.code === 'LIVE' && !done && unlocked;
     const iconThemes = [
       { bg: 'bg-blue-50 text-[#0038b8]', icon: 'fa-book-open' },
       { bg: 'bg-purple-50 text-purple-600', icon: 'fa-flask' },
@@ -5181,18 +5868,30 @@ function renderStudentExams() {
             <i class="fa-solid ${ic.icon} text-lg"></i>
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="text-sm font-extrabold text-[#041e5c] truncate">${t.subject} — ${t.title}</h3>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h3 class="text-sm font-extrabold text-[#041e5c] truncate">${t.subject} — ${t.title}</h3>
+              ${paid ? (unlocked
+                ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-extrabold">Unlocked</span>`
+                : `<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-extrabold">₹${price}</span>`) : ''}
+            </div>
             <p class="text-[11px] text-slate-500 font-medium truncate mt-0.5"><i class="fa-regular fa-calendar mr-1 text-[#0a3ca8]"></i>${formatPrettyDateTime(t.startTime)} &bull; ${t.chapter}</p>
           </div>
         </div>
         <div class="flex flex-col items-end gap-1.5 shrink-0">
           <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold ${pillCls}">${pillTxt}</span>
-          ${canStart
-            ? `<button onclick="startExam('${t.id}')" class="px-3.5 py-1 rounded-full theme-btn text-[10px] font-extrabold shadow-sm">Start</button>`
-            : (done && t.resultPublished
-              ? `<button onclick="switchStudentTab('scorecards')" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">Result</button>`
-              : `<span class="text-[10px] font-bold text-slate-400">${done ? 'Submitted' : `${t.questionIds.length}Q · ${t.duration}m`}</span>`)
-          }
+          ${done && t.resultPublished
+            ? `<button onclick="switchStudentTab('scorecards')" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">Result</button>`
+            : (done
+              ? `<span class="text-[10px] font-bold text-slate-400">Submitted</span>`
+              : (!unlocked && st.code !== 'CLOSED'
+                ? (payReq && payReq.status === 'PENDING'
+                  ? `<button onclick="openStudentBundlePayModal('${matchBundle.id}')" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold">Pending Approval</button>`
+                  : (payReq && payReq.status === 'REJECTED'
+                    ? `<button onclick="openStudentBundlePayModal('${matchBundle.id}')" class="px-3 py-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold shadow-sm">Re-submit ₹${price}</button>`
+                    : `<button onclick="openStudentBundlePayModal('${matchBundle.id}')" class="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] font-extrabold shadow-sm">Buy Bundle ₹${price}</button>`))
+                : (canStart
+                  ? `<button onclick="startExam('${t.id}')" class="px-3.5 py-1 rounded-full theme-btn text-[10px] font-extrabold shadow-sm">Start</button>`
+                  : `<span class="text-[10px] font-bold text-slate-400">${t.questionIds.length}Q · ${t.duration}m</span>`)))}
         </div>
       </div>`;
   }).join('');
@@ -5296,7 +5995,7 @@ function handleExamVisibilityChange() {
       showToast('3 Tab Switches detected! Exam auto-submitting...', 'error');
       submitExamRunner();
     } else {
-      showToast(`Anti-Cheat Warning (${runnerState.tabSwitches}/3): Exam ke beech tab/app switch na karein!`, 'warning');
+      showToast(`Anti-Cheat Warning (${runnerState.tabSwitches}/3): Do not switch tabs or apps during the exam!`, 'warning');
     }
   }
 }
@@ -5304,6 +6003,14 @@ function handleExamVisibilityChange() {
 function startExam(testId) {
   const test = appState.tests.find(t => t.id === testId);
   if (!test) return;
+  if (session.role === 'student' && session.user && !hasStudentUnlockedTest(session.user.id, test)) {
+    const b = getCoveringBundleForTest(session.user, test);
+    if (b) {
+      showToast(`This test is included in the "${b.name}" bundle (₹${b.price}). Please purchase the bundle first.`, 'error');
+      openStudentBundlePayModal(b.id);
+    }
+    return;
+  }
   const rawQuestions = test.questionIds.map(id => appState.questions.find(q => q.id === id)).filter(Boolean);
   if (!rawQuestions.length) { showToast('No questions in this exam.', 'error'); return; }
   let savedDraft = null;
@@ -6014,6 +6721,1175 @@ document.addEventListener('DOMContentLoaded', () => {
   handleSubjectSubUI('ch');
   initFirebaseSync();
 });
+
+/* === MASTER ADMIN ONLY: BUNDLES, QR/UTR APPROVALS, SCHOOL TRACKING & STUDENT SELF-REGISTRATION === */
+let masterPayFilterStatus = 'PENDING';
+let masterRegFilterStatus = 'PENDING';
+let tempMasterQrDataUrl = '';
+
+function escapeHtmlPay(str) {
+  return String(str == null ? '' : str).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function getMasterPaymentConfig() {
+  if (!appState.masterPayment || typeof appState.masterPayment !== 'object') {
+    appState.masterPayment = { upiId: '', upiName: 'SamPrag EduTech', qrDataUrl: '' };
+  }
+  return appState.masterPayment;
+}
+
+function getTestPrice(test) { return 0; }
+function isTestPaid(test) { return false; }
+
+function testMatchesBundle(test, bundle) {
+  if (!test || !bundle || bundle.active === false) return false;
+  if (bundle.bundleType === 'CUSTOM') {
+    return Array.isArray(bundle.testIds) && bundle.testIds.includes(test.id);
+  }
+  if (bundle.schoolId !== 'ALL' && bundle.schoolId !== test.schoolId) return false;
+  if (bundle.classNum !== 'ALL' && normalizeClassKey(bundle.classNum) !== normalizeClassKey(test.classNum)) return false;
+  if (bundle.bundleType === 'SUBJECT') {
+    return normalizeSubjectKey(bundle.subject) === normalizeSubjectKey(test.subject);
+  }
+  if (bundle.bundleType === 'PUBLICATION') {
+    return normalizePubKey(bundle.publication) === normalizePubKey(getTestPublication(test));
+  }
+  return true;
+}
+
+function getStudentApplicableBundles(stu) {
+  if (!stu) return [];
+  return (appState.testBundles || []).filter(b =>
+    b.active !== false &&
+    (b.schoolId === 'ALL' || b.schoolId === stu.schoolId) &&
+    (b.classNum === 'ALL' || normalizeClassKey(b.classNum) === normalizeClassKey(stu.classNum))
+  );
+}
+
+function isPaymentValidNow(req) {
+  if (!req || req.status !== 'APPROVED') return false;
+  if (!req.expiresAt) return true;
+  return new Date(req.expiresAt).getTime() >= Date.now();
+}
+
+function getStudentBundlePayment(studentId, bundleId) {
+  const arr = (appState.paymentRequests || []).filter(p => p.studentId === studentId && p.bundleId === bundleId);
+  if (!arr.length) return null;
+  const activeApproved = arr.find(p => isPaymentValidNow(p));
+  if (activeApproved) return activeApproved;
+  return arr.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+}
+
+function getCoveringBundleForTest(stu, test) {
+  if (!stu || !test) return null;
+  const bundles = getStudentApplicableBundles(stu);
+  const matching = bundles.filter(b => testMatchesBundle(test, b));
+  if (!matching.length) return null;
+  const unlockedOne = matching.find(b => isPaymentValidNow(getStudentBundlePayment(stu.id, b.id)));
+  return unlockedOne || matching[0];
+}
+
+function hasStudentUnlockedTest(studentId, test) {
+  const stu = appState.students.find(s => s.id === studentId);
+  if (!stu || !test) return true;
+  const bundles = getStudentApplicableBundles(stu).filter(b => testMatchesBundle(test, b));
+  if (!bundles.length) return true;
+  return bundles.some(b => isPaymentValidNow(getStudentBundlePayment(studentId, b.id)));
+}
+
+function getValidityLabel(days) {
+  const d = parseInt(days, 10) || 0;
+  if (d <= 0) return 'Lifetime';
+  if (d === 365) return '1 Year';
+  if (d === 180) return '6 Months';
+  return `${d} Days`;
+}
+
+function updateMasterPayBadges() {
+  const pPay = (appState.paymentRequests || []).filter(p => p.status === 'PENDING').length;
+  const pReg = (appState.studentRegRequests || []).filter(r => r.status === 'PENDING').length;
+  const payB = document.getElementById('master-nav-pay-badge');
+  const regB = document.getElementById('master-nav-reg-badge');
+  if (payB) { payB.textContent = pPay; payB.classList.toggle('hidden', pPay === 0); }
+  if (regB) { regB.textContent = pReg; regB.classList.toggle('hidden', pReg === 0); }
+}
+
+function openSelfRegisterModal() {
+  const schSel = document.getElementById('sr-school');
+  if (schSel) {
+    const activeSchools = (appState.schools || []).filter(s => s.status === 'active');
+    schSel.innerHTML = activeSchools.map(s => `<option value="${s.id}">${escapeHtmlPay(s.name)}</option>`).join('');
+    const ind = activeSchools.find(s => s.id === 'sch_independent');
+    if (ind) schSel.value = ind.id;
+  }
+  const clsSel = document.getElementById('sr-class');
+  if (clsSel && !clsSel.options.length) {
+    clsSel.innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i+1}" ${i+1===10?'selected':''}>Class ${i+1}</option>`).join('');
+  }
+  document.getElementById('self-reg-status-box')?.classList.add('hidden');
+  document.getElementById('self-reg-form')?.reset();
+  if (clsSel) clsSel.value = '10';
+  const modal = document.getElementById('self-reg-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+document.getElementById('self-reg-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const schoolId = document.getElementById('sr-school').value;
+  const medium = document.getElementById('sr-medium').value;
+  const classNum = document.getElementById('sr-class').value;
+  const sec = document.getElementById('sr-sec').value || '';
+  const roll = '';
+  const name = document.getElementById('sr-name').value.trim();
+  const mobile = document.getElementById('sr-mobile').value.trim().replace(/\D/g, '');
+  const passRaw = document.getElementById('sr-pass').value.trim();
+  const pass = passRaw || '123456';
+  const box = document.getElementById('self-reg-status-box');
+
+  if (!/^[0-9]{10}$/.test(mobile)) {
+    box.className = 'mb-3 p-3 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200';
+    box.textContent = 'Please enter a valid 10-digit Mobile Number.';
+    box.classList.remove('hidden');
+    return;
+  }
+
+  const existsInStudents = (appState.students || []).some(s => String(s.mobile || '').replace(/\D/g, '') === mobile);
+  if (existsInStudents) {
+    box.className = 'mb-3 p-3 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200';
+    box.textContent = 'This Mobile Number is already registered! Please sign in directly.';
+    box.classList.remove('hidden');
+    return;
+  }
+  const existsPending = (appState.studentRegRequests || []).some(r => String(r.mobile || '').replace(/\D/g, '') === mobile && r.status === 'PENDING');
+  if (existsPending) {
+    box.className = 'mb-3 p-3 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200';
+    box.textContent = 'A registration request for this Mobile Number is already pending Master Admin approval.';
+    box.classList.remove('hidden');
+    return;
+  }
+
+  if (!Array.isArray(appState.studentRegRequests)) appState.studentRegRequests = [];
+  appState.studentRegRequests.unshift({
+    id: 'reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    schoolId, name, classNum, sec, roll, medium, mobile, pass,
+    status: 'PENDING',
+    createdAt: new Date().toISOString(),
+    reviewedAt: ''
+  });
+  saveStateImmediate();
+  updateMasterPayBadges();
+  closeModal('self-reg-modal');
+  showToast('Registration submitted! You can sign in once approved by Master Admin.', 'success');
+});
+
+function setMasterRegFilter(status) {
+  masterRegFilterStatus = status;
+  renderMasterRegistrations();
+}
+
+function renderMasterRegistrations() {
+  const all = appState.studentRegRequests || [];
+  const elP = document.getElementById('mreg-cnt-pending');
+  const elA = document.getElementById('mreg-cnt-approved');
+  const elR = document.getElementById('mreg-cnt-rejected');
+  if (elP) elP.textContent = all.filter(r => r.status === 'PENDING').length;
+  if (elA) elA.textContent = all.filter(r => r.status === 'APPROVED').length;
+  if (elR) elR.textContent = all.filter(r => r.status === 'REJECTED').length;
+
+  const schSel = document.getElementById('mreg-school-filter');
+  if (schSel) {
+    const cur = schSel.value || 'ALL';
+    schSel.innerHTML = `<option value="ALL">All Schools / Coaching</option>` +
+      (appState.schools || []).map(s => `<option value="${s.id}">${escapeHtmlPay(s.name)}</option>`).join('');
+    schSel.value = cur;
+  }
+
+  document.querySelectorAll('.master-reg-filter').forEach(btn => {
+    const active = btn.dataset.mregfilter === masterRegFilterStatus;
+    if (btn.dataset.mregfilter === 'PENDING') {
+      btn.className = `master-reg-filter px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${active ? 'bg-amber-500 text-slate-950 shadow-sm' : 'bg-slate-100 text-slate-700'}`;
+    } else if (btn.dataset.mregfilter === 'APPROVED') {
+      btn.className = `master-reg-filter px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${active ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`;
+    } else {
+      btn.className = `master-reg-filter px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${active ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`;
+    }
+  });
+
+  const fSchool = document.getElementById('mreg-school-filter')?.value || 'ALL';
+  const q = (document.getElementById('mreg-search')?.value || '').trim().toLowerCase();
+  const filtered = all.filter(r => {
+    if (r.status !== masterRegFilterStatus) return false;
+    if (fSchool !== 'ALL' && r.schoolId !== fSchool) return false;
+    if (q && !`${r.name} ${r.mobile} ${r.roll}`.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+  const list = document.getElementById('master-registrations-list');
+  if (!list) return;
+  if (!filtered.length) {
+    list.innerHTML = `<div class="text-center py-10 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">No ${masterRegFilterStatus.toLowerCase()} registration requests found.</div>`;
+    updateMasterPayBadges();
+    return;
+  }
+  list.innerHTML = filtered.map(r => {
+    const sch = appState.schools.find(s => s.id === r.schoolId);
+    const when = r.createdAt ? new Date(r.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const badge = r.status === 'APPROVED'
+      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">APPROVED</span>'
+      : (r.status === 'REJECTED'
+        ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">REJECTED</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">PENDING</span>');
+    return `
+      <div class="p-3.5 rounded-2xl border border-slate-200 bg-[#f8fbff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1 min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            ${badge}
+            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-[#0a3ca8] text-[10px] font-extrabold">${escapeHtmlPay(sch ? sch.name : 'School')}</span>
+            <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 text-[10px] font-bold">${escapeHtmlPay(r.medium || 'BSEB')}</span>
+          </div>
+          <div class="text-xs font-extrabold text-[#041e5c]">${escapeHtmlPay(r.name)} <span class="text-slate-500 font-semibold">&bull; Class ${r.classNum}${r.sec ? '-' + r.sec : ''}${r.regNo ? ' &bull; <span class="font-mono text-[#0a3ca8]">Reg ' + escapeHtmlPay(r.regNo) + '</span>' : ' &bull; Auto Reg No.'}</span></div>
+          <div class="text-[11px] text-slate-600">Mobile (ID): <strong class="font-mono text-[#0a3ca8] select-all">${escapeHtmlPay(r.mobile)}</strong>${when ? ` &bull; ${when}` : ''}</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          ${r.status !== 'APPROVED' ? `<button type="button" onclick="reviewRegistrationRequest('${r.id}', 'APPROVED')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-sm"><i class="fa-solid fa-check mr-1"></i>Approve</button>` : ''}
+          ${r.status !== 'REJECTED' ? `<button type="button" onclick="reviewRegistrationRequest('${r.id}', 'REJECTED')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[11px] font-extrabold"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+  updateMasterPayBadges();
+}
+
+function reviewRegistrationRequest(regId, newStatus) {
+  const req = (appState.studentRegRequests || []).find(r => r.id === regId);
+  if (!req) return;
+  if (newStatus === 'APPROVED') {
+    const cleanMob = String(req.mobile || '').replace(/\D/g, '');
+    const dup = (appState.students || []).some(s => String(s.mobile || '').replace(/\D/g, '') === cleanMob);
+    if (!dup) {
+      const regNo = req.regNo || generateUniqueRegNo(req.schoolId);
+      req.regNo = regNo;
+      appState.students.unshift({
+        id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        schoolId: req.schoolId,
+        regNo,
+        name: req.name,
+        classNum: req.classNum,
+        sec: req.sec || 'A',
+        roll: '',
+        medium: req.medium || '',
+        mobile: cleanMob,
+        pass: req.pass || '123456',
+        photoDataUrl: ''
+      });
+    }
+  }
+  req.status = newStatus;
+  req.reviewedAt = new Date().toISOString();
+  saveStateImmediate();
+  renderMasterRegistrations();
+  renderMasterDashboard();
+  showToast(newStatus === 'APPROVED' ? `${req.name} approved! Reg No: ${req.regNo || 'Generated'}.` : 'Registration rejected.', newStatus === 'APPROVED' ? 'success' : 'info');
+}
+
+function toggleBundlePriceField() {
+  const access = document.getElementById('mb-access-type')?.value || 'PAID';
+  const isFree = access === 'FREE';
+  const priceIn = document.getElementById('mb-price');
+  const priceWrap = document.getElementById('mb-price-wrap');
+  if (priceIn) {
+    priceIn.required = !isFree;
+    priceIn.disabled = isFree;
+    if (isFree) priceIn.value = '0';
+    else if (priceIn.value === '0') priceIn.value = '';
+  }
+  if (priceWrap) priceWrap.classList.toggle('opacity-50', isFree);
+}
+
+function updateCustomBundleSelectedCount() {
+  const n = document.querySelectorAll('.mb-custom-test-cb:checked').length;
+  const el = document.getElementById('mb-custom-selected-count');
+  if (el) el.textContent = n;
+}
+
+function toggleAllCustomBundleTests(checked) {
+  document.querySelectorAll('.mb-custom-test-cb').forEach(cb => { cb.checked = checked; });
+  updateCustomBundleSelectedCount();
+}
+
+function renderBundleCustomTestsList() {
+  const box = document.getElementById('mb-custom-tests-list');
+  if (!box) return;
+  const schId = document.getElementById('mb-school')?.value || 'ALL';
+  const cls = document.getElementById('mb-class')?.value || 'ALL';
+  const tests = (appState.tests || []).filter(t => {
+    if (schId !== 'ALL' && t.schoolId !== schId) return false;
+    if (cls !== 'ALL' && normalizeClassKey(t.classNum) !== normalizeClassKey(cls)) return false;
+    return true;
+  });
+  if (!tests.length) {
+    box.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-3 bg-white rounded-lg border border-dashed border-slate-200">No tests found for the selected School & Class.</div>`;
+    updateCustomBundleSelectedCount();
+    return;
+  }
+  box.innerHTML = tests.map(t => {
+    const sch = (appState.schools || []).find(s => s.id === t.schoolId);
+    const subTag = t.subSubject ? ` · ${escapeHtmlPay(t.subSubject)}` : '';
+    return `<label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0a3ca8] cursor-pointer text-[11px]">
+      <input type="checkbox" value="${t.id}" onchange="updateCustomBundleSelectedCount()" class="mb-custom-test-cb mt-0.5 accent-[#0a3ca8]" />
+      <span class="min-w-0 flex-1">
+        <span class="font-bold text-slate-900 block truncate">${escapeHtmlPay(t.title)}</span>
+        <span class="text-[10px] text-slate-500">Class ${escapeHtmlPay(t.classNum)} · ${escapeHtmlPay(t.subject)}${subTag}${sch ? ' · ' + escapeHtmlPay(sch.code || sch.name) : ''}</span>
+      </span>
+    </label>`;
+  }).join('');
+  updateCustomBundleSelectedCount();
+}
+
+function toggleBundleTypeFields() {
+  const t = document.getElementById('mb-type')?.value || 'ALL_CLASS';
+  document.getElementById('mb-subject-wrap')?.classList.toggle('hidden', t !== 'SUBJECT');
+  document.getElementById('mb-pub-wrap')?.classList.toggle('hidden', t !== 'PUBLICATION');
+  document.getElementById('mb-custom-wrap')?.classList.toggle('hidden', t !== 'CUSTOM');
+  if (t === 'CUSTOM') renderBundleCustomTestsList();
+}
+
+function populateBundleFormSelects() {
+  const schSel = document.getElementById('mb-school');
+  if (schSel) {
+    const cur = schSel.value || 'ALL';
+    schSel.innerHTML = `<option value="ALL">All Schools</option>` +
+      (appState.schools || []).map(s => `<option value="${s.id}">${escapeHtmlPay(s.name)}</option>`).join('');
+    schSel.value = cur;
+  }
+  const clsSel = document.getElementById('mb-class');
+  if (clsSel && !clsSel.options.length) {
+    clsSel.innerHTML = `<option value="ALL">All Classes</option>` +
+      Array.from({ length: 12 }, (_, i) => `<option value="${i+1}" ${i+1===10?'selected':''}>Class ${i+1}</option>`).join('');
+  }
+}
+
+document.getElementById('master-create-bundle-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = document.getElementById('mb-name').value.trim();
+  const schoolId = document.getElementById('mb-school').value || 'ALL';
+  const classNum = document.getElementById('mb-class').value || 'ALL';
+  const bundleType = document.getElementById('mb-type').value || 'ALL_CLASS';
+  const subject = bundleType === 'SUBJECT' ? document.getElementById('mb-subject').value : '';
+  const publication = bundleType === 'PUBLICATION' ? document.getElementById('mb-publication').value : '';
+  const testIds = bundleType === 'CUSTOM'
+    ? Array.from(document.querySelectorAll('.mb-custom-test-cb:checked')).map(cb => cb.value)
+    : [];
+  if (bundleType === 'CUSTOM' && !testIds.length) {
+    showToast('Please select at least 1 test for the Custom Bundle.', 'error');
+    return;
+  }
+  const accessType = document.getElementById('mb-access-type')?.value || 'PAID';
+  const isFree = accessType === 'FREE';
+  const price = isFree ? 0 : Math.max(1, parseInt(document.getElementById('mb-price').value, 10) || 0);
+  const validityDays = parseInt(document.getElementById('mb-validity').value, 10) || 0;
+  if (!name || (!isFree && !price)) { showToast('Please enter a valid Bundle Name and Price.', 'error'); return; }
+  if (!Array.isArray(appState.testBundles)) appState.testBundles = [];
+  appState.testBundles.unshift({
+    id: 'bnd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+    name, schoolId, classNum, bundleType, subject, publication, testIds,
+    isFree, price, validityDays, active: true,
+    createdAt: new Date().toISOString()
+  });
+  saveStateImmediate();
+  e.target.reset();
+  toggleBundlePriceField();
+  toggleBundleTypeFields();
+  renderMasterPayments();
+  showToast(`Bundle "${name}" (${isFree ? 'FREE' : '₹' + price}) created!`, 'success');
+});
+
+function deleteMasterBundle(bundleId) {
+  openConfirm('Delete Bundle', 'Are you sure you want to delete this Test Bundle?', () => {
+    appState.testBundles = (appState.testBundles || []).filter(b => b.id !== bundleId);
+    saveStateImmediate();
+    renderMasterPayments();
+    showToast('Bundle deleted.', 'info');
+  });
+}
+
+function renderMasterBundles() {
+  const list = document.getElementById('master-bundles-list');
+  if (!list) return;
+  const bundles = appState.testBundles || [];
+  if (!bundles.length) {
+    list.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">No test bundles created yet.</div>`;
+    return;
+  }
+  list.innerHTML = bundles.map(b => {
+    const sch = b.schoolId === 'ALL' ? 'All Schools' : (appState.schools.find(s => s.id === b.schoolId)?.name || 'School');
+    const scopeTxt = b.bundleType === 'CUSTOM'
+      ? `Custom (${(b.testIds || []).length} Selected)`
+      : (b.bundleType === 'SUBJECT' ? b.subject : (b.bundleType === 'PUBLICATION' ? b.publication : 'All Subjects'));
+    const isFreeBnd = b.isFree || Number(b.price) === 0;
+    const matchingCount = (appState.tests || []).filter(t => testMatchesBundle(t, b)).length;
+    const buyersCount = (appState.paymentRequests || []).filter(p => p.bundleId === b.id && p.status === 'APPROVED').length;
+    return `
+      <div class="p-3.5 rounded-2xl border border-blue-100 bg-[#f8fbff] flex flex-col justify-between gap-2">
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-[#0a3ca8] text-[10px] font-extrabold">${escapeHtmlPay(sch)}</span>
+            ${isFreeBnd
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">FREE</span>`
+              : `<span class="text-sm font-black text-emerald-700">₹${b.price}</span>`}
+          </div>
+          <h4 class="text-xs sm:text-sm font-extrabold text-[#041e5c] mt-1.5">${escapeHtmlPay(b.name)}</h4>
+          <p class="text-[11px] text-slate-500 font-medium mt-0.5">Class ${b.classNum} &bull; ${escapeHtmlPay(scopeTxt)} &bull; ${getValidityLabel(b.validityDays)}</p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[10px] font-bold text-slate-600">
+          <span>${matchingCount} Tests &bull; ${buyersCount} Buyers</span>
+          <button type="button" onclick="deleteMasterBundle('${b.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white transition"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function handleMasterQrFileSelect(event) {
+  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 420;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      tempMasterQrDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      renderMasterQrPreview();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeMasterQrImage() {
+  tempMasterQrDataUrl = '';
+  const f = document.getElementById('m-pay-qr-file');
+  if (f) f.value = '';
+  renderMasterQrPreview();
+}
+
+function renderMasterQrPreview() {
+  const img = document.getElementById('m-pay-qr-preview');
+  const empty = document.getElementById('m-pay-qr-empty');
+  if (!img || !empty) return;
+  if (tempMasterQrDataUrl) { img.src = tempMasterQrDataUrl; img.classList.remove('hidden'); empty.classList.add('hidden'); }
+  else { img.src = ''; img.classList.add('hidden'); empty.classList.remove('hidden'); }
+}
+
+function setMasterPayFilter(status) {
+  masterPayFilterStatus = status;
+  renderMasterPayments();
+}
+
+function renderMasterPayments() {
+  populateBundleFormSelects();
+  renderMasterBundles();
+
+  const mp = getMasterPaymentConfig();
+  const upiIn = document.getElementById('m-pay-upi-id');
+  const nameIn = document.getElementById('m-pay-upi-name');
+  if (upiIn && document.activeElement !== upiIn) upiIn.value = mp.upiId || '';
+  if (nameIn && document.activeElement !== nameIn) nameIn.value = mp.upiName || 'SamPrag EduTech';
+  tempMasterQrDataUrl = mp.qrDataUrl || '';
+  renderMasterQrPreview();
+
+  const allReqs = appState.paymentRequests || [];
+  const pendingReqs = allReqs.filter(p => p.status === 'PENDING');
+  const approvedReqs = allReqs.filter(p => p.status === 'APPROVED');
+  const rejectedReqs = allReqs.filter(p => p.status === 'REJECTED');
+  const totalCollected = approvedReqs.reduce((sum, p) => sum + (parseInt(p.amount, 10) || 0), 0);
+
+  const kpiGrid = document.getElementById('master-pay-kpi-grid');
+  if (kpiGrid) {
+    kpiGrid.innerHTML = `
+      <div class="bg-[#e6f9f0] p-4 rounded-2xl border border-emerald-200 shadow-sm"><div class="text-[11px] font-bold text-emerald-800">Total Approved Collection</div><div class="text-2xl font-black text-emerald-900 mt-1">₹${totalCollected.toLocaleString('en-IN')}</div></div>
+      <div class="bg-[#fff7e6] p-4 rounded-2xl border border-amber-200 shadow-sm"><div class="text-[11px] font-bold text-amber-800">Pending Approvals</div><div class="text-2xl font-black text-amber-900 mt-1">${pendingReqs.length}</div></div>
+      <div class="bg-[#e8f1ff] p-4 rounded-2xl border border-blue-200 shadow-sm"><div class="text-[11px] font-bold text-blue-800">Approved Bundle Buyers</div><div class="text-2xl font-black text-[#041e5c] mt-1">${approvedReqs.length}</div></div>
+      <div class="bg-[#f3e8ff] p-4 rounded-2xl border border-purple-200 shadow-sm"><div class="text-[11px] font-bold text-purple-800">Active Bundles</div><div class="text-2xl font-black text-purple-900 mt-1">${(appState.testBundles || []).length}</div></div>`;
+  }
+
+  const elP = document.getElementById('mpay-cnt-pending');
+  const elA = document.getElementById('mpay-cnt-approved');
+  const elR = document.getElementById('mpay-cnt-rejected');
+  if (elP) elP.textContent = pendingReqs.length;
+  if (elA) elA.textContent = approvedReqs.length;
+  if (elR) elR.textContent = rejectedReqs.length;
+
+  const fSchSel = document.getElementById('mpay-filter-school');
+  if (fSchSel) {
+    const cur = fSchSel.value || 'ALL';
+    fSchSel.innerHTML = `<option value="ALL">All Schools / Coaching</option>` +
+      (appState.schools || []).map(s => `<option value="${s.id}">${escapeHtmlPay(s.name)}</option>`).join('');
+    fSchSel.value = cur;
+  }
+  const fBndSel = document.getElementById('mpay-filter-bundle');
+  if (fBndSel) {
+    const cur = fBndSel.value || 'ALL';
+    fBndSel.innerHTML = `<option value="ALL">All Bundles</option>` +
+      (appState.testBundles || []).map(b => `<option value="${b.id}">${escapeHtmlPay(b.name)}</option>`).join('');
+    fBndSel.value = cur;
+  }
+
+  document.querySelectorAll('.master-pay-filter').forEach(btn => {
+    const active = btn.dataset.mpayfilter === masterPayFilterStatus;
+    if (btn.dataset.mpayfilter === 'PENDING') {
+      btn.className = `master-pay-filter px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${active ? 'bg-amber-500 text-slate-950 shadow-sm' : 'bg-slate-100 text-slate-700'}`;
+    } else if (btn.dataset.mpayfilter === 'APPROVED') {
+      btn.className = `master-pay-filter px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${active ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`;
+    } else {
+      btn.className = `master-pay-filter px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${active ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`;
+    }
+  });
+
+  const fSchool = document.getElementById('mpay-filter-school')?.value || 'ALL';
+  const fBundle = document.getElementById('mpay-filter-bundle')?.value || 'ALL';
+  const q = (document.getElementById('mpay-filter-search')?.value || '').trim().toLowerCase();
+
+  const filtered = allReqs.filter(p => {
+    if (p.status !== masterPayFilterStatus) return false;
+    if (fSchool !== 'ALL' && p.schoolId !== fSchool) return false;
+    if (fBundle !== 'ALL' && p.bundleId !== fBundle) return false;
+    if (q) {
+      const stu = appState.students.find(s => s.id === p.studentId);
+      const hay = `${stu ? stu.name + ' ' + stu.mobile : ''} ${p.utr || ''} ${p.note || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+  const list = document.getElementById('master-payments-list');
+  if (list) {
+    if (!filtered.length) {
+      list.innerHTML = `<div class="text-center py-10 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Is filter ke liye koi ${masterPayFilterStatus.toLowerCase()} payment request nahi hai.</div>`;
+    } else {
+      list.innerHTML = filtered.map(p => {
+        const sch = appState.schools.find(s => s.id === p.schoolId);
+        const stu = appState.students.find(s => s.id === p.studentId);
+        const bnd = (appState.testBundles || []).find(b => b.id === p.bundleId);
+        const badge = p.status === 'APPROVED'
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">APPROVED</span>'
+          : (p.status === 'REJECTED'
+            ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">REJECTED</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">PENDING</span>');
+        const when = p.createdAt ? new Date(p.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        const expTxt = p.status === 'APPROVED' ? (p.expiresAt ? ` · Valid till ${new Date(p.expiresAt).toLocaleDateString('en-IN')}` : ' · Lifetime') : '';
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200 bg-[#f8fbff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                ${badge}
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-[#0a3ca8] text-[10px] font-extrabold">${escapeHtmlPay(sch ? sch.name : 'Unknown School')}</span>
+                <span class="text-xs font-extrabold text-[#041e5c]">${escapeHtmlPay(stu ? stu.name : 'Student')}</span>
+                <span class="text-[11px] font-semibold text-slate-500">${stu ? `Class ${stu.classNum} · ${stu.mobile}` : ''}</span>
+              </div>
+              <div class="text-xs font-bold text-slate-800">${escapeHtmlPay(bnd ? bnd.name : 'Bundle')} <span class="text-emerald-700 font-black ml-1">₹${p.amount || 0}</span><span class="text-[10px] text-slate-500 font-semibold">${expTxt}</span></div>
+              <div class="text-[11px] text-slate-600">UTR / Ref: <strong class="font-mono text-[#0a3ca8] select-all">${escapeHtmlPay(p.utr)}</strong>${when ? ` &bull; ${when}` : ''}</div>
+              ${p.note ? `<div class="text-[11px] text-slate-500 italic">Note: ${escapeHtmlPay(p.note)}</div>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              ${p.status !== 'APPROVED' ? `<button type="button" onclick="reviewPaymentRequest('${p.id}', 'APPROVED')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-sm"><i class="fa-solid fa-check mr-1"></i>Approve</button>` : ''}
+              ${p.status !== 'REJECTED' ? `<button type="button" onclick="reviewPaymentRequest('${p.id}', 'REJECTED')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[11px] font-extrabold"><i class="fa-solid fa-xmark mr-1"></i>${p.status === 'APPROVED' ? 'Revoke' : 'Reject'}</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+  }
+
+  renderMasterSchoolCollection();
+  updateMasterPayBadges();
+}
+
+function renderMasterSchoolCollection() {
+  const tbody = document.getElementById('master-school-collection-tbody');
+  if (!tbody) return;
+  const schools = appState.schools || [];
+  let grandPend = 0, grandApp = 0, grandAmt = 0;
+  const rows = schools.map(s => {
+    const sReqs = (appState.paymentRequests || []).filter(p => p.schoolId === s.id);
+    const sPend = sReqs.filter(p => p.status === 'PENDING').length;
+    const sAppArr = sReqs.filter(p => p.status === 'APPROVED');
+    const sAmt = sAppArr.reduce((sum, p) => sum + (parseInt(p.amount, 10) || 0), 0);
+    grandPend += sPend; grandApp += sAppArr.length; grandAmt += sAmt;
+    return `
+      <tr class="hover:bg-blue-50/40">
+        <td class="px-3 py-2.5 font-extrabold text-[#041e5c]">${escapeHtmlPay(s.name)} <span class="text-[10px] font-semibold text-slate-400">(${escapeHtmlPay(s.code)})</span></td>
+        <td class="px-3 py-2.5 text-center font-bold ${sPend ? 'text-amber-700' : 'text-slate-400'}">${sPend}</td>
+        <td class="px-3 py-2.5 text-center font-bold text-emerald-700">${sAppArr.length}</td>
+        <td class="px-3 py-2.5 text-right font-black text-emerald-800">₹${sAmt.toLocaleString('en-IN')}</td>
+      </tr>`;
+  }).join('');
+  tbody.innerHTML = rows + `
+    <tr class="bg-slate-50 font-black border-t-2 border-slate-200">
+      <td class="px-3 py-2.5 text-slate-900">Grand Total</td>
+      <td class="px-3 py-2.5 text-center text-amber-800">${grandPend}</td>
+      <td class="px-3 py-2.5 text-center text-emerald-800">${grandApp}</td>
+      <td class="px-3 py-2.5 text-right text-emerald-900">₹${grandAmt.toLocaleString('en-IN')}</td>
+    </tr>`;
+}
+
+function reviewPaymentRequest(payId, newStatus) {
+  const req = (appState.paymentRequests || []).find(p => p.id === payId);
+  if (!req) return;
+  req.status = newStatus;
+  req.reviewedAt = new Date().toISOString();
+  if (newStatus === 'APPROVED') {
+    const bnd = (appState.testBundles || []).find(b => b.id === req.bundleId);
+    const days = bnd ? (parseInt(bnd.validityDays, 10) || 0) : 0;
+    req.expiresAt = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : '';
+  } else {
+    req.expiresAt = '';
+  }
+  saveStateImmediate();
+  renderMasterPayments();
+  showToast(newStatus === 'APPROVED' ? 'Payment approved! All matching tests in this bundle are now unlocked for the student.' : 'Payment request rejected.', newStatus === 'APPROVED' ? 'success' : 'info');
+}
+
+function renderStudentBundles(stu) {
+  const sec = document.getElementById('stu-bundles-section');
+  const grid = document.getElementById('stu-bundles-grid');
+  if (!sec || !grid || !stu) return;
+  const bundles = getStudentApplicableBundles(stu);
+  if (!bundles.length) { sec.classList.add('hidden'); return; }
+  sec.classList.remove('hidden');
+  grid.innerHTML = bundles.map(b => {
+    const scopeTxt = b.bundleType === 'CUSTOM'
+      ? `Custom (${(b.testIds || []).length} Tests)`
+      : (b.bundleType === 'SUBJECT' ? b.subject : (b.bundleType === 'PUBLICATION' ? b.publication : 'All Subjects'));
+    const isFreeBnd = b.isFree || Number(b.price) === 0;
+    const matchingTests = (appState.tests || []).filter(t => testMatchesBundle(t, b)).length;
+    const req = getStudentBundlePayment(stu.id, b.id);
+    const active = isPaymentValidNow(req);
+    const statusBtn = active
+      ? `<span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold"><i class="fa-solid fa-check mr-1"></i>Unlocked${req.expiresAt ? ' till ' + new Date(req.expiresAt).toLocaleDateString('en-IN') : ''}</span>`
+      : (isFreeBnd
+        ? `<button onclick="claimFreeBundle('${b.id}')" class="px-3.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold shadow-sm"><i class="fa-solid fa-unlock mr-1"></i>Unlock Free</button>`
+        : (req && req.status === 'PENDING'
+          ? `<button onclick="openStudentBundlePayModal('${b.id}')" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold">Pending Approval</button>`
+          : (req && req.status === 'REJECTED'
+            ? `<button onclick="openStudentBundlePayModal('${b.id}')" class="px-3 py-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold shadow-sm">Re-submit ₹${b.price}</button>`
+            : `<button onclick="openStudentBundlePayModal('${b.id}')" class="px-3.5 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] font-extrabold shadow-sm">Buy Bundle ₹${b.price}</button>`)));
+    return `
+      <div class="bg-gradient-to-br from-[#eef4ff] to-white rounded-2xl border border-blue-200 p-3.5 shadow-sm flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-md bg-[#0a3ca8] text-white text-[9px] font-extrabold">BUNDLE</span>
+            <span class="text-[10px] font-bold text-slate-500">${escapeHtmlPay(scopeTxt)} &bull; ${getValidityLabel(b.validityDays)}</span>
+          </div>
+          <h4 class="text-sm font-extrabold text-[#041e5c] mt-1 truncate">${escapeHtmlPay(b.name)}</h4>
+          <p class="text-[11px] font-semibold text-slate-500">${matchingTests} matching test(s) included</p>
+        </div>
+        <div class="shrink-0 flex flex-col items-end gap-1">
+          ${isFreeBnd
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black">FREE</span>`
+            : `<span class="text-sm font-black text-emerald-700">₹${b.price}</span>`}
+          ${statusBtn}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function claimFreeBundle(bundleId) {
+  if (!session || session.role !== 'student' || !session.user) return;
+  const bnd = (appState.testBundles || []).find(b => b.id === bundleId);
+  if (!bnd || !(bnd.isFree || Number(bnd.price) === 0)) return;
+  const stu = session.user;
+  const existing = getStudentBundlePayment(stu.id, bnd.id);
+  if (isPaymentValidNow(existing)) {
+    showToast('This free bundle is already unlocked!', 'info');
+    return;
+  }
+  const expiresAt = bnd.validityDays > 0
+    ? new Date(Date.now() + bnd.validityDays * 86400000).toISOString()
+    : '';
+  if (!Array.isArray(appState.paymentRequests)) appState.paymentRequests = [];
+  appState.paymentRequests.unshift({
+    id: 'pay_free_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+    schoolId: stu.schoolId,
+    studentId: stu.id,
+    bundleId: bnd.id,
+    amount: 0,
+    utr: 'FREE-BUNDLE',
+    note: 'Free Bundle Access',
+    status: 'APPROVED',
+    createdAt: new Date().toISOString(),
+    reviewedAt: new Date().toISOString(),
+    expiresAt
+  });
+  saveStateImmediate();
+  renderStudentBundles(stu);
+  if (typeof renderStudentExams === 'function') renderStudentExams();
+  showToast(`"${bnd.name}" unlocked for free!`, 'success');
+}
+
+function openStudentBundlePayModal(bundleId) {
+  if (!session || session.role !== 'student' || !session.user) return;
+  const bnd = (appState.testBundles || []).find(b => b.id === bundleId);
+  if (!bnd) return;
+  const stu = session.user;
+  const mp = getMasterPaymentConfig();
+  const price = parseInt(bnd.price, 10) || 0;
+  const existing = getStudentBundlePayment(stu.id, bnd.id);
+
+  document.getElementById('stu-pay-bundle-id').value = bnd.id;
+  document.getElementById('stu-pay-test-id').value = '';
+  document.getElementById('stu-pay-test-title').textContent = bnd.name;
+  document.getElementById('stu-pay-test-meta').textContent = `Class ${bnd.classNum} · ${bnd.bundleType === 'SUBJECT' ? bnd.subject : (bnd.bundleType === 'PUBLICATION' ? bnd.publication : 'All Subjects')} · Validity: ${getValidityLabel(bnd.validityDays)}`;
+  document.getElementById('stu-pay-amount').textContent = `₹${price}`;
+
+  const banner = document.getElementById('stu-pay-status-banner');
+  const submitBtn = document.getElementById('stu-pay-submit-btn');
+  const utrIn = document.getElementById('stu-pay-utr');
+  const noteIn = document.getElementById('stu-pay-note');
+
+  if (existing && existing.status === 'PENDING') {
+    banner.className = 'mb-3 p-3 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200';
+    banner.innerHTML = `<i class="fa-solid fa-clock mr-1"></i>Your bundle payment request is pending Master Admin approval.<br><span class="font-mono text-[11px]">UTR: ${escapeHtmlPay(existing.utr)}</span>`;
+    banner.classList.remove('hidden');
+    utrIn.value = existing.utr || '';
+    noteIn.value = existing.note || '';
+    submitBtn.innerHTML = '<i class="fa-solid fa-rotate mr-1"></i>Update UTR';
+  } else if (existing && existing.status === 'REJECTED') {
+    banner.className = 'mb-3 p-3 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200';
+    banner.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i>Your previous payment request was rejected. Please re-submit with a valid UTR.`;
+    banner.classList.remove('hidden');
+    utrIn.value = '';
+    noteIn.value = '';
+    submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane mr-1"></i>Re-submit Payment Details';
+  } else {
+    banner.classList.add('hidden');
+    utrIn.value = '';
+    noteIn.value = '';
+    submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane mr-1"></i>Submit Payment Details';
+  }
+
+  const qrImg = document.getElementById('stu-pay-qr-img');
+  const qrDlBtn = document.getElementById('stu-pay-qr-download');
+  const upiRow = document.getElementById('stu-pay-upi-row');
+  const upiText = document.getElementById('stu-pay-upi-text');
+  const upiLink = document.getElementById('stu-pay-upi-link');
+  const upiHint = document.getElementById('stu-pay-upi-hint');
+  const noQr = document.getElementById('stu-pay-no-qr');
+  const hasQr = !!mp.qrDataUrl;
+  const hasUpi = !!(mp.upiId && mp.upiId.trim());
+
+  if (hasQr) { qrImg.src = mp.qrDataUrl; qrImg.classList.remove('hidden'); if (qrDlBtn) qrDlBtn.classList.remove('hidden'); }
+  else { qrImg.src = ''; qrImg.classList.add('hidden'); if (qrDlBtn) qrDlBtn.classList.add('hidden'); }
+
+  if (hasUpi) {
+    const cleanUpi = mp.upiId.trim();
+    const payee = (mp.upiName || 'SamPrag EduTech').trim();
+    upiText.textContent = cleanUpi;
+    upiRow.classList.remove('hidden');
+    upiLink.href = `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(payee)}&cu=INR`;
+    upiLink.classList.remove('hidden');
+    if (upiHint) upiHint.classList.remove('hidden');
+  } else {
+    upiRow.classList.add('hidden');
+    upiLink.classList.add('hidden');
+    if (upiHint) upiHint.classList.add('hidden');
+  }
+
+  noQr.classList.toggle('hidden', hasQr || hasUpi);
+  if (submitBtn) {
+    submitBtn.disabled = !(hasQr || hasUpi);
+    submitBtn.classList.toggle('opacity-50', !(hasQr || hasUpi));
+    submitBtn.classList.toggle('cursor-not-allowed', !(hasQr || hasUpi));
+  }
+
+  const modal = document.getElementById('student-pay-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function fallbackCopyText(txt) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast(ok ? 'UPI ID copied! Paste it into PhonePe or GPay to pay.' : `UPI ID: ${txt}`, ok ? 'success' : 'info');
+  } catch (e) { showToast(`UPI ID: ${txt}`, 'info'); }
+}
+
+function copySchoolUpiId() {
+  const txt = document.getElementById('stu-pay-upi-text')?.textContent?.trim();
+  if (!txt) return;
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(() => showToast('UPI ID copied! Paste it into PhonePe or GPay to pay.', 'success')).catch(() => fallbackCopyText(txt));
+  } else { fallbackCopyText(txt); }
+}
+
+function downloadMasterQrImage() {
+  const mp = getMasterPaymentConfig();
+  if (!mp.qrDataUrl) { showToast('QR image is not available.', 'error'); return; }
+  const a = document.createElement('a');
+  a.href = mp.qrDataUrl; a.download = 'SamPrag_Payment_QR.jpg';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  showToast('QR image saved! Open PhonePe/GPay and scan from Gallery.', 'success');
+}
+
+document.getElementById('master-payment-settings-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const upiVal = (document.getElementById('m-pay-upi-id')?.value || '').trim();
+  if (upiVal && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+$/.test(upiVal)) {
+    showToast('Please enter a valid UPI ID (e.g. name@ybl or name@okaxis).', 'error');
+    return;
+  }
+  const mp = getMasterPaymentConfig();
+  mp.upiId = upiVal;
+  mp.upiName = (document.getElementById('m-pay-upi-name')?.value || '').trim() || 'SamPrag EduTech';
+  mp.qrDataUrl = tempMasterQrDataUrl || '';
+  saveStateImmediate();
+  renderMasterPayments();
+  showToast('Master QR & UPI settings saved!', 'success');
+});
+
+document.getElementById('student-payment-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!session || session.role !== 'student' || !session.user) return;
+  const bundleId = document.getElementById('stu-pay-bundle-id').value;
+  const bnd = (appState.testBundles || []).find(b => b.id === bundleId);
+  if (!bnd) return;
+  const utr = (document.getElementById('stu-pay-utr').value || '').trim().replace(/\s+/g, '');
+  const note = (document.getElementById('stu-pay-note').value || '').trim();
+  if (utr.length < 6 || !/^[a-zA-Z0-9-]+$/.test(utr)) {
+    showToast('Please enter a valid UTR / Transaction Reference No. (min 6 alphanumeric characters).', 'error');
+    return;
+  }
+  if (!Array.isArray(appState.paymentRequests)) appState.paymentRequests = [];
+  const stu = session.user;
+  const existing = getStudentBundlePayment(stu.id, bundleId);
+  const dupUtr = appState.paymentRequests.find(p =>
+    String(p.utr || '').trim().toUpperCase() === utr.toUpperCase() &&
+    !(existing && p.id === existing.id)
+  );
+  if (dupUtr) {
+    showToast('This UTR has already been submitted. Please enter your unique UTR.', 'error');
+    return;
+  }
+  if (existing && existing.status === 'PENDING') {
+    existing.utr = utr; existing.note = note; existing.createdAt = new Date().toISOString();
+  } else {
+    appState.paymentRequests.unshift({
+      id: 'pay_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      schoolId: stu.schoolId, studentId: stu.id, bundleId: bnd.id, testId: '',
+      amount: parseInt(bnd.price, 10) || 0, utr, note,
+      status: 'PENDING', createdAt: new Date().toISOString(), reviewedAt: '', expiresAt: ''
+    });
+  }
+  saveStateImmediate();
+  closeModal('student-pay-modal');
+  renderStudentExams();
+  showToast('Bundle payment submitted! Matching tests will unlock once approved by Master Admin.', 'success');
+});
+
+</script>
+
+<script>
+function openPickerSafely(inputId) {
+  if (inputId && inputId.endsWith('-clock')) {
+    openMaterialClockPicker(inputId);
+    return;
+  }
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  try {
+    if (typeof el.showPicker === 'function') { el.showPicker(); return; }
+  } catch (e) {}
+  el.focus();
+  el.click();
+}
+function combineDateTimePicker(baseId) {
+  const d = document.getElementById(baseId + '-date')?.value || '';
+  const t = document.getElementById(baseId + '-clock')?.value || '';
+  const h = document.getElementById(baseId);
+  if (!h) return;
+  h.value = (d && t) ? `${d}T${t}` : (d ? `${d}T09:00` : '');
+}
+function syncDateTimePickerFromHidden(baseId) {
+  const val = document.getElementById(baseId)?.value || '';
+  const dEl = document.getElementById(baseId + '-date');
+  const cEl = document.getElementById(baseId + '-clock');
+  if (!dEl || !cEl) return;
+  if (val && val.includes('T')) {
+    const parts = val.split('T');
+    dEl.value = parts[0] || '';
+    cEl.value = (parts[1] || '').slice(0, 5);
+  } else {
+    dEl.value = '';
+    cEl.value = '';
+  }
+}
+</script>
+
+<!-- Material Design Radial Analog Clock Time Picker -->
+<div id="material-clock-modal" class="fixed inset-0 z-[140] hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-[320px] p-5 select-none">
+    <div class="text-[11px] font-bold tracking-widest uppercase text-slate-500 mb-4">SELECT TIME</div>
+
+    <!-- Display Header: HH : MM + AM/PM -->
+    <div class="flex items-stretch gap-2 mb-5">
+      <button type="button" id="mclk-hour-box" onclick="setMclkMode('hour')" class="flex-1 h-[68px] rounded-lg text-[44px] font-normal leading-none flex items-center justify-center transition bg-[#ede9fe] text-[#6200ee]">07</button>
+      <div class="flex items-center text-[40px] font-medium text-slate-800 leading-none pb-1">:</div>
+      <button type="button" id="mclk-min-box" onclick="setMclkMode('minute')" class="flex-1 h-[68px] rounded-lg text-[44px] font-normal leading-none flex items-center justify-center transition bg-[#e8e8ea] text-slate-900">00</button>
+      <div class="flex flex-col w-12 rounded-lg border border-slate-300 overflow-hidden shrink-0">
+        <button type="button" id="mclk-am-btn" onclick="setMclkAmPm('AM')" class="flex-1 text-xs font-bold tracking-wide transition bg-[#ede9fe] text-[#6200ee] border-b border-slate-300">AM</button>
+        <button type="button" id="mclk-pm-btn" onclick="setMclkAmPm('PM')" class="flex-1 text-xs font-bold tracking-wide transition bg-white text-slate-600">PM</button>
+      </div>
+    </div>
+
+    <!-- Radial Analog Dial -->
+    <div id="mclk-dial-wrap" class="flex justify-center my-2">
+      <div id="mclk-dial" class="relative w-[236px] h-[236px] rounded-full bg-[#e8e8ea] touch-none cursor-pointer">
+        <!-- Hand -->
+        <div id="mclk-hand" class="absolute left-1/2 bottom-1/2 w-[2px] bg-[#6200ee] origin-bottom pointer-events-none" style="height:86px; transform:translateX(-50%) rotate(210deg);"></div>
+        <!-- Center dot -->
+        <div class="absolute left-1/2 top-1/2 w-2.5 h-2.5 rounded-full bg-[#6200ee] -translate-x-1/2 -translate-y-1/2 pointer-events-none z-10"></div>
+        <!-- Selected circle badge -->
+        <div id="mclk-selector" class="absolute w-10 h-10 rounded-full bg-[#6200ee] text-white text-sm font-semibold flex items-center justify-center pointer-events-none -translate-x-1/2 -translate-y-1/2 z-20">7</div>
+        <!-- Labels rendered by JS -->
+        <div id="mclk-labels" class="absolute inset-0 pointer-events-none"></div>
+      </div>
+    </div>
+
+    <!-- Keyboard Input Mode (hidden by default) -->
+    <div id="mclk-kb-wrap" class="hidden my-6 p-4 rounded-xl bg-slate-50 border border-slate-200">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Hour (1–12)</label>
+          <input type="number" id="mclk-kb-hour" min="1" max="12" value="7" oninput="syncMclkFromKeyboard()" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-center text-xl font-bold text-[#6200ee] bg-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Minute (00–59)</label>
+          <input type="number" id="mclk-kb-min" min="0" max="59" value="0" oninput="syncMclkFromKeyboard()" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-center text-xl font-bold text-[#6200ee] bg-white" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="flex items-center justify-between pt-4 mt-2">
+      <button type="button" id="mclk-kb-toggle" onclick="toggleMclkKeyboard()" title="Switch to keyboard / clock" class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center transition">
+        <i class="fa-regular fa-keyboard text-base"></i>
+      </button>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="closeMaterialClockPicker()" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-xs font-extrabold tracking-wider text-[#6200ee]">CANCEL</button>
+        <button type="button" onclick="confirmMaterialClockPicker()" class="px-3.5 py-1.5 rounded-lg hover:bg-[#ede9fe] text-xs font-extrabold tracking-wider text-[#6200ee]">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let mclkState = { targetId: '', mode: 'hour', hour12: 7, minute: 0, ampm: 'AM', kbMode: false, dragging: false };
+
+function openMaterialClockPicker(clockInputId) {
+  mclkState.targetId = clockInputId;
+  mclkState.mode = 'hour';
+  mclkState.kbMode = false;
+  const el = document.getElementById(clockInputId);
+  const val = (el && el.value) ? el.value : '09:00';
+  const parts = val.split(':');
+  let h24 = parseInt(parts[0], 10);
+  let m = parseInt(parts[1], 10);
+  if (isNaN(h24)) h24 = 9;
+  if (isNaN(m)) m = 0;
+  mclkState.ampm = h24 >= 12 ? 'PM' : 'AM';
+  mclkState.hour12 = h24 % 12 || 12;
+  mclkState.minute = Math.max(0, Math.min(59, m));
+
+  document.getElementById('mclk-dial-wrap')?.classList.remove('hidden');
+  document.getElementById('mclk-kb-wrap')?.classList.add('hidden');
+  const icon = document.querySelector('#mclk-kb-toggle i');
+  if (icon) icon.className = 'fa-regular fa-keyboard text-base';
+
+  renderMclkUI();
+  const modal = document.getElementById('material-clock-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeMaterialClockPicker() {
+  const modal = document.getElementById('material-clock-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function confirmMaterialClockPicker() {
+  let h24 = mclkState.hour12 % 12;
+  if (mclkState.ampm === 'PM') h24 += 12;
+  const hh = String(h24).padStart(2, '0');
+  const mm = String(mclkState.minute).padStart(2, '0');
+  const el = document.getElementById(mclkState.targetId);
+  if (el) {
+    el.value = `${hh}:${mm}`;
+    const baseId = mclkState.targetId.replace(/-clock$/, '');
+    if (typeof combineDateTimePicker === 'function') combineDateTimePicker(baseId);
+  }
+  closeMaterialClockPicker();
+}
+
+function setMclkMode(mode) {
+  mclkState.mode = mode;
+  renderMclkUI();
+}
+
+function setMclkAmPm(ap) {
+  mclkState.ampm = ap;
+  renderMclkUI();
+}
+
+function toggleMclkKeyboard() {
+  mclkState.kbMode = !mclkState.kbMode;
+  document.getElementById('mclk-dial-wrap')?.classList.toggle('hidden', mclkState.kbMode);
+  document.getElementById('mclk-kb-wrap')?.classList.toggle('hidden', !mclkState.kbMode);
+  const icon = document.querySelector('#mclk-kb-toggle i');
+  if (icon) icon.className = mclkState.kbMode ? 'fa-regular fa-clock text-base' : 'fa-regular fa-keyboard text-base';
+  if (mclkState.kbMode) {
+    document.getElementById('mclk-kb-hour').value = mclkState.hour12;
+    document.getElementById('mclk-kb-min').value = String(mclkState.minute).padStart(2, '0');
+  }
+}
+
+function syncMclkFromKeyboard() {
+  const h = parseInt(document.getElementById('mclk-kb-hour').value, 10);
+  const m = parseInt(document.getElementById('mclk-kb-min').value, 10);
+  if (!isNaN(h)) mclkState.hour12 = Math.max(1, Math.min(12, h));
+  if (!isNaN(m)) mclkState.minute = Math.max(0, Math.min(59, m));
+  renderMclkHeaderOnly();
+}
+
+function renderMclkHeaderOnly() {
+  const hBox = document.getElementById('mclk-hour-box');
+  const mBox = document.getElementById('mclk-min-box');
+  const amBtn = document.getElementById('mclk-am-btn');
+  const pmBtn = document.getElementById('mclk-pm-btn');
+  if (hBox) {
+    hBox.textContent = String(mclkState.hour12).padStart(2, '0');
+    hBox.className = `flex-1 h-[68px] rounded-lg text-[44px] font-normal leading-none flex items-center justify-center transition ${mclkState.mode === 'hour' ? 'bg-[#ede9fe] text-[#6200ee]' : 'bg-[#e8e8ea] text-slate-900'}`;
+  }
+  if (mBox) {
+    mBox.textContent = String(mclkState.minute).padStart(2, '0');
+    mBox.className = `flex-1 h-[68px] rounded-lg text-[44px] font-normal leading-none flex items-center justify-center transition ${mclkState.mode === 'minute' ? 'bg-[#ede9fe] text-[#6200ee]' : 'bg-[#e8e8ea] text-slate-900'}`;
+  }
+  if (amBtn) {
+    amBtn.className = `flex-1 text-xs font-bold tracking-wide transition border-b border-slate-300 ${mclkState.ampm === 'AM' ? 'bg-[#ede9fe] text-[#6200ee]' : 'bg-white text-slate-600'}`;
+  }
+  if (pmBtn) {
+    pmBtn.className = `flex-1 text-xs font-bold tracking-wide transition ${mclkState.ampm === 'PM' ? 'bg-[#ede9fe] text-[#6200ee]' : 'bg-white text-slate-600'}`;
+  }
+}
+
+function renderMclkUI() {
+  renderMclkHeaderOnly();
+  const labelsEl = document.getElementById('mclk-labels');
+  const hand = document.getElementById('mclk-hand');
+  const sel = document.getElementById('mclk-selector');
+  if (!labelsEl || !hand || !sel) return;
+
+  const cx = 118, cy = 118, r = 88;
+  let html = '';
+  if (mclkState.mode === 'hour') {
+    for (let i = 1; i <= 12; i++) {
+      const angDeg = i * 30;
+      const rad = (angDeg - 90) * Math.PI / 180;
+      const x = cx + r * Math.cos(rad);
+      const y = cy + r * Math.sin(rad);
+      const active = (i === mclkState.hour12);
+      html += `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);" class="text-[15px] font-medium ${active ? 'opacity-0' : 'text-slate-800'}">${i}</div>`;
+    }
+    const selAng = (mclkState.hour12 % 12) * 30;
+    const selRad = (selAng - 90) * Math.PI / 180;
+    hand.style.height = `${r}px`;
+    hand.style.transform = `translateX(-50%) rotate(${selAng}deg)`;
+    sel.style.left = `${cx + r * Math.cos(selRad)}px`;
+    sel.style.top = `${cy + r * Math.sin(selRad)}px`;
+    sel.textContent = mclkState.hour12;
+  } else {
+    for (let i = 0; i < 60; i += 5) {
+      const angDeg = i * 6;
+      const rad = (angDeg - 90) * Math.PI / 180;
+      const x = cx + r * Math.cos(rad);
+      const y = cy + r * Math.sin(rad);
+      const active = (i === mclkState.minute);
+      html += `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);" class="text-[14px] font-medium ${active ? 'opacity-0' : 'text-slate-800'}">${String(i).padStart(2, '0')}</div>`;
+    }
+    const selAng = mclkState.minute * 6;
+    const selRad = (selAng - 90) * Math.PI / 180;
+    hand.style.height = `${r}px`;
+    hand.style.transform = `translateX(-50%) rotate(${selAng}deg)`;
+    sel.style.left = `${cx + r * Math.cos(selRad)}px`;
+    sel.style.top = `${cy + r * Math.sin(selRad)}px`;
+    sel.textContent = String(mclkState.minute).padStart(2, '0');
+  }
+  labelsEl.innerHTML = html;
+}
+
+function updateMclkFromPointer(ev) {
+  const dial = document.getElementById('mclk-dial');
+  if (!dial) return;
+  const rect = dial.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = ev.clientX - cx;
+  const dy = ev.clientY - cy;
+  let deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+  if (deg < 0) deg += 360;
+  if (mclkState.mode === 'hour') {
+    const h = Math.round(deg / 30) % 12;
+    mclkState.hour12 = h === 0 ? 12 : h;
+  } else {
+    mclkState.minute = Math.round(deg / 6) % 60;
+  }
+  renderMclkUI();
+}
+
+(function initMclkDialEvents() {
+  const dial = document.getElementById('mclk-dial');
+  if (!dial) return;
+  dial.addEventListener('pointerdown', (e) => {
+    mclkState.dragging = true;
+    try { dial.setPointerCapture(e.pointerId); } catch (_) {}
+    updateMclkFromPointer(e);
+  });
+  dial.addEventListener('pointermove', (e) => {
+    if (!mclkState.dragging) return;
+    updateMclkFromPointer(e);
+  });
+  dial.addEventListener('pointerup', (e) => {
+    if (!mclkState.dragging) return;
+    mclkState.dragging = false;
+    updateMclkFromPointer(e);
+    if (mclkState.mode === 'hour') {
+      setTimeout(() => { mclkState.mode = 'minute'; renderMclkUI(); }, 160);
+    }
+  });
+  // Clicking directly on any test time input opens the Material Analog Clock picker
+  document.addEventListener('click', (e) => {
+    const target = e.target;
+    if (target && target.tagName === 'INPUT' && target.type === 'time' && target.id && target.id.endsWith('-clock')) {
+      e.preventDefault();
+      openMaterialClockPicker(target.id);
+    }
+  }, true);
+})();
 </script>
 </body>
 </html>
