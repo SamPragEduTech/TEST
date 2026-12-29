@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>SamPrag EduTech)</title>
+<title>SamPrag EduTech</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -161,29 +161,7 @@ body.login-screen-active .company-footer { display: none !important; }
       </span>
     </div>
   </header>
-  <script>
-  (function() {
-    try {
-      var raw = localStorage.getItem('samprag_company_branding_v1');
-      if (raw) {
-        var b = JSON.parse(raw);
-        var lw = document.getElementById('login-company-logo-wrap');
-        if (lw && b.logoDataUrl) {
-          lw.innerHTML = '<img src="' + b.logoDataUrl + '" alt="Company Logo" class="w-full h-full object-cover" />';
-        }
-        var nw = document.getElementById('login-company-name');
-        var tw = document.getElementById('login-company-tagline');
-        if (nw && b.wordmarkDataUrl) {
-          nw.innerHTML = '<img src="' + b.wordmarkDataUrl + '" alt="' + (b.name || 'SamPrag EduTech') + '" class="h-14 sm:h-24 w-auto max-w-full sm:max-w-[540px] object-contain" />';
-          if (tw) tw.classList.add('hidden');
-        } else if (nw) {
-          nw.textContent = b.name || 'SamPrag EduTech';
-          if (tw) { tw.textContent = b.tagline || 'Evaluation & Testing Platform'; tw.classList.remove('hidden'); }
-        }
-      }
-    } catch (e) {}
-  })();
-  </script>
+  <!-- Branding loads strictly from Firebase Cloud -->
 
   <!-- Center Stack: Full Unclipped Books+Cap+Laptop Illustration on Sky Hill + White Login Card -->
   <main class="flex-1 flex flex-col items-center justify-center gap-3 px-4 py-2 relative z-10">
@@ -2631,16 +2609,15 @@ document.getElementById('company-branding-form').addEventListener('submit', (e) 
     logoDataUrl: tempCompLogoDataUrl,
     wordmarkDataUrl: tempCompWordmarkDataUrl
   };
-  const okBrand = saveBrandingCache(appState.companyProfile);
-  saveOfflineState();
-  if (db && cloudSyncEnabled && hasCloudSyncedOnce) {
-    saveStateImmediate();
-  } else {
-    updateCloudBadge('local');
-  }
   applyCompanyBranding();
   closeModal('company-branding-modal');
-  showToast(okBrand ? 'Company logo & banner saved to Cloud & browser!' : 'Updated in session (storage limit reached).', okBrand ? 'success' : 'error');
+  if (db && cloudSyncEnabled && hasCloudSyncedOnce) {
+    saveStateImmediate().then(() => {
+      showToast('Company logo & banner saved to Firebase Cloud!', 'success');
+    });
+  } else {
+    showToast('Cloud connection unavailable. Could not save branding.', 'error');
+  }
 });
 
 let tempBrandLogoDataUrl = '';
@@ -2767,25 +2744,8 @@ async function idbSetState(stateObj) {
   } catch (e) {}
 }
 
-function saveBrandingCache(profile) {
-  try {
-    if (profile && typeof profile === 'object') {
-      localStorage.setItem(BRANDING_CACHE_KEY, JSON.stringify(profile));
-      return true;
-    }
-  } catch (e) {
-    try { showToast('Branding storage full! Please upload a smaller logo/banner image.', 'error'); } catch (_) {}
-    return false;
-  }
-  return false;
-}
-
-function loadBrandingCache() {
-  try {
-    const raw = localStorage.getItem(BRANDING_CACHE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) { return null; }
-}
+function saveBrandingCache() { return true; }
+function loadBrandingCache() { return null; }
 
 function generateUniqueRegNo(schoolId) {
   const sch = (appState && Array.isArray(appState.schools)) ? appState.schools.find(s => s.id === schoolId) : null;
@@ -2864,50 +2824,19 @@ function getEmptyCloudState() {
 function clearLegacyLocalCaches() {
   try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
   try { localStorage.removeItem(PENDING_SYNC_KEY); } catch (e) {}
+  try { localStorage.removeItem(OFFLINE_STORAGE_KEY); } catch (e) {}
+  try { localStorage.removeItem(BRANDING_CACHE_KEY); } catch (e) {}
   try {
     if (typeof indexedDB !== 'undefined') indexedDB.deleteDatabase(IDB_NAME);
   } catch (e) {}
 }
 
-function saveOfflineState() {
-  try {
-    localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState));
-  } catch (e) {
-    showToast('Local storage full — please remove large images.', 'error');
-  }
-}
+function saveOfflineState() { /* Disabled: 100% Cloud-Only Mode */ }
 
-function mergeCachedBrandingInto(stateObj) {
-  try {
-    const cached = loadBrandingCache();
-    if (!cached || typeof cached !== 'object') return stateObj;
-    const base = stateObj.companyProfile && typeof stateObj.companyProfile === 'object'
-      ? stateObj.companyProfile
-      : { ...COMPANY };
-    stateObj.companyProfile = {
-      ...COMPANY,
-      ...base,
-      name: cached.name || base.name || COMPANY.name,
-      tagline: cached.tagline || base.tagline || COMPANY.tagline,
-      highlight: cached.highlight || base.highlight || COMPANY.highlight,
-      support: cached.support || base.support || COMPANY.support,
-      phone: cached.phone || base.phone || COMPANY.phone,
-      logoDataUrl: cached.logoDataUrl || base.logoDataUrl || COMPANY.logoDataUrl,
-      wordmarkDataUrl: cached.wordmarkDataUrl || base.wordmarkDataUrl || ''
-    };
-  } catch (e) {}
-  return stateObj;
-}
+function mergeCachedBrandingInto(stateObj) { return stateObj; }
 
 function loadState() {
-  try {
-    const raw = localStorage.getItem(OFFLINE_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return mergeCachedBrandingInto(normalizeStateShape(parsed));
-    }
-  } catch (e) {}
-  const fresh = mergeCachedBrandingInto(normalizeStateShape(getDefaultState()));
+  const fresh = normalizeStateShape(getEmptyCloudState());
   if (!fresh.masterPayment || typeof fresh.masterPayment !== 'object') {
     fresh.masterPayment = { upiId: '', upiName: 'SamPrag EduTech', qrDataUrl: '' };
   }
@@ -2972,7 +2901,7 @@ function loadState() {
       reviewedAt: ''
     });
   }
-  try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(fresh)); } catch (e) {}
+  /* 100% Cloud-Only Mode: no localStorage write */
   return fresh;
 }
 
@@ -3302,10 +3231,8 @@ window.addEventListener('online', () => {
 });
 
 function saveState() {
-  saveBrandingCache(appState.companyProfile);
-  saveOfflineState();
   if (!db || !cloudSyncEnabled) {
-    updateCloudBadge('local');
+    showToast('Cloud connection unavailable. Changes could not be saved.', 'error');
     return;
   }
   if (!hasCloudSyncedOnce) {
@@ -3317,10 +3244,8 @@ function saveState() {
 }
 
 function saveStateImmediate() {
-  saveBrandingCache(appState.companyProfile);
-  saveOfflineState();
   if (!db || !cloudSyncEnabled) {
-    updateCloudBadge('local');
+    showToast('Cloud connection unavailable. Changes could not be saved.', 'error');
     return Promise.resolve();
   }
   if (!hasCloudSyncedOnce) {
@@ -3332,13 +3257,7 @@ function saveStateImmediate() {
 }
 
 function resetOfflineDemoData() {
-  openConfirm('Reset Offline Demo Data', 'Reset offline preview data on this computer back to default demo?', () => {
-    try { localStorage.removeItem(OFFLINE_STORAGE_KEY); } catch (e) {}
-    appState = loadState();
-    refreshActiveViewAfterSync();
-    if (session.role === 'master') renderMasterPayments();
-    showToast('Offline demo data has been reset!', 'success');
-  });
+  showToast('Cloud-Only Mode is active. Manage data directly in Firebase Cloud.', 'info');
 }
 
 async function forceCloudSyncNow() {
@@ -3532,16 +3451,12 @@ async function initFirebaseSync() {
   // 100% Cloud-Only Mode: clear any old localStorage / IndexedDB database caches
   clearLegacyLocalCaches();
 
-  // Live Firebase Cloud Mode: seed cached branding immediately while connecting
-  appState = mergeCachedBrandingInto(normalizeStateShape(getEmptyCloudState()));
+  // 100% Cloud-Only Mode: start strictly empty and sync everything live from Firebase Firestore
+  appState = normalizeStateShape(getEmptyCloudState());
   applyCompanyBranding();
   if (!db || !cloudSyncEnabled) {
-    appState = normalizeStateShape(loadState());
-    hasCloudSyncedOnce = true;
-    updateCloudBadge('local');
-    processAutoReleaseTimers();
-    restorePersistedSession();
-    updateMasterPayBadges();
+    updateCloudBadge('offline');
+    showToast('Firebase Cloud connection unavailable. Check internet and reload.', 'error');
     return;
   }
   updateCloudBadge('syncing', 'Connecting...');
@@ -3611,7 +3526,6 @@ async function initFirebaseSync() {
           delete metaData.companyProfile.heroImageUrl;
           appState.companyProfile = { ...COMPANY, ...metaData.companyProfile };
           if (!appState.companyProfile.logoDataUrl) appState.companyProfile.logoDataUrl = COMPANY.logoDataUrl;
-          saveBrandingCache(appState.companyProfile);
         }
         if (metaData.masterPayment && typeof metaData.masterPayment === 'object') {
           appState.masterPayment = metaData.masterPayment;
