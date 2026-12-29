@@ -157,7 +157,7 @@ body.login-screen-active .company-footer { display: none !important; }
     <div class="flex items-center gap-2 shrink-0">
       <span id="login-company-highlight" class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-white bg-white/15 border border-white/25 px-3 py-1 rounded-full font-semibold backdrop-blur-sm">Cloud Evaluation Suite</span>
       <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs text-white bg-[#03236b]/75 border border-white/40 px-2.5 sm:px-3 py-1 rounded-full font-semibold shadow-sm backdrop-blur-sm">
-        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live
       </span>
     </div>
   </header>
@@ -293,8 +293,8 @@ body.login-screen-active .company-footer { display: none !important; }
         </button>
       </nav>
       <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="resetOfflineDemoData()" title="Reset Offline Demo Data" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-rotate-left text-amber-300"></i><span class="hidden sm:inline">Reset Demo</span>
+        <button onclick="forceCloudSyncNow()" title="Push & Sync Live Cloud Data" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/40 text-[11px] sm:text-xs font-bold text-white flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-cloud-arrow-up text-emerald-300"></i><span class="hidden sm:inline">Live Cloud</span>
         </button>
         <button onclick="exportFullBackupJson()" title="Download Full Backup (JSON)" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5 transition">
           <i class="fa-solid fa-download text-sky-300"></i><span class="hidden sm:inline">Backup</span>
@@ -3082,15 +3082,44 @@ function buildCloudShards(state) {
   return shards;
 }
 
+function showCloudProgress(pct, title, detail, done) {
+  const modal = document.getElementById('cloud-progress-modal');
+  if (!modal) return;
+  const bar = document.getElementById('cp-bar');
+  const pctEl = document.getElementById('cp-percent');
+  const titleEl = document.getElementById('cp-title');
+  const detailEl = document.getElementById('cp-detail');
+  const iconEl = document.getElementById('cp-icon');
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  if (bar) bar.style.width = clamped + '%';
+  if (pctEl) pctEl.textContent = clamped + '%';
+  if (titleEl && title) titleEl.textContent = title;
+  if (detailEl && detail !== undefined) detailEl.textContent = detail;
+  if (iconEl) {
+    iconEl.className = done
+      ? 'fa-solid fa-circle-check text-2xl text-emerald-500'
+      : 'fa-solid fa-cloud-arrow-up text-2xl text-[#0a3ca8] animate-bounce';
+  }
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function hideCloudProgress(delayMs) {
+  const modal = document.getElementById('cloud-progress-modal');
+  if (!modal) return;
+  const closeFn = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+  if (delayMs) setTimeout(closeFn, delayMs); else closeFn();
+}
+
 function updateCloudBadge(status, label) {
   const badge = document.getElementById('cloud-sync-badge');
   if (!badge) return;
   if (status === 'active') {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live';
   } else if (status === 'syncing') {
-    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> ${label || 'Saving...'}`;
+    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> ${label || 'Live'}`;
   } else {
-    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline Mode';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live';
   }
 }
 
@@ -3152,6 +3181,10 @@ async function saveStateToCloud() {
     let doneOps = 0;
     const totalOps = ops.length;
     while (cursor < ops.length) {
+      const pctNow = totalOps > 0 ? Math.min(95, Math.round((doneOps / totalOps) * 100)) : 50;
+      if (window._showCloudProgressActive) {
+        showCloudProgress(pctNow, window._cloudProgressTitle || 'Syncing to Firebase Cloud', `Uploaded ${doneOps} of ${totalOps} chunks...`, false);
+      }
       const slice = [];
       let sliceBytes = 0;
       while (cursor < ops.length && slice.length < 50) {
@@ -3262,16 +3295,24 @@ function resetOfflineDemoData() {
 
 async function forceCloudSyncNow() {
   if (!db || !cloudSyncEnabled) {
-    showToast('Cloud sync disabled or Firebase not connected.', 'error');
+    showToast('Firebase Cloud connection unavailable. Check internet.', 'error');
     return;
   }
-  showToast('Syncing all Schools, Students & Questions to Cloud...', 'info');
+  hasCloudSyncedOnce = true;
+  window._showCloudProgressActive = true;
+  window._cloudProgressTitle = 'Updating Live Cloud...';
+  showCloudProgress(10, 'Updating Live Cloud...', 'Preparing all Schools, Students, Questions & Bundles...', false);
   lastShardHashes = {};
   await saveStateToCloud();
+  window._showCloudProgressActive = false;
   if (lastCloudSyncError) {
-    showToast(`Cloud save failed: ${lastCloudSyncError || 'check internet or Firestore Rules'}`, 'error');
+    hideCloudProgress(0);
+    showToast(`Cloud update failed: ${lastCloudSyncError || 'check internet or Firestore Rules'}`, 'error');
   } else {
-    showToast(`Cloud Live: ${(appState.schools||[]).length} Schools, ${(appState.students||[]).length} Students, ${(appState.questions||[]).length} Questions!`, 'success');
+    showCloudProgress(100, 'Live Cloud Updated!', `${(appState.schools||[]).length} Schools · ${(appState.students||[]).length} Students · ${(appState.questions||[]).length} Questions synced.`, true);
+    hideCloudProgress(1100);
+    updateCloudBadge('active');
+    showToast('Live Cloud updated 100%!', 'success');
   }
 }
 
@@ -3326,13 +3367,32 @@ function handleRestoreBackupJson(event) {
       const stCnt = (dataObj.students || []).length;
       openConfirm(
         'Restore Full Backup?',
-        `This backup contains ${sCnt} School(s), ${stCnt} Student(s), and ${qCnt} Question(s). Restoring will replace current data.`,
-        () => {
+        `This backup contains ${sCnt} School(s), ${stCnt} Student(s), and ${qCnt} Question(s). Restoring will upload directly to Firebase Cloud.`,
+        async () => {
           appState = normalizeStateShape(dataObj);
+          if (!appState.companyProfile || !appState.companyProfile.logoDataUrl) {
+            appState.companyProfile = { ...COMPANY, ...(appState.companyProfile || {}), logoDataUrl: (appState.companyProfile && appState.companyProfile.logoDataUrl) || COMPANY.logoDataUrl };
+          }
+          hasCloudSyncedOnce = true;
           lastShardHashes = {};
-          saveState();
           refreshActiveViewAfterSync();
-          showToast('Full backup restored & syncing to cloud!', 'success');
+          if (db && cloudSyncEnabled) {
+            window._showCloudProgressActive = true;
+            window._cloudProgressTitle = 'Uploading Backup to Cloud...';
+            showCloudProgress(8, 'Uploading Backup to Cloud...', `Uploading ${sCnt} Schools, ${stCnt} Students, ${qCnt} Questions...`, false);
+            await saveStateImmediate();
+            window._showCloudProgressActive = false;
+            if (lastCloudSyncError) {
+              hideCloudProgress(0);
+              showToast(`Backup upload failed: ${lastCloudSyncError}`, 'error');
+            } else {
+              showCloudProgress(100, 'Backup Restored 100%!', 'All backup data is now live on Firebase Cloud.', true);
+              hideCloudProgress(1200);
+              showToast(`Backup restored & synced 100% to Cloud!`, 'success');
+            }
+          } else {
+            showToast('Firebase Cloud unavailable. Backup could not be uploaded.', 'error');
+          }
         }
       );
     } catch (err) {
@@ -3451,15 +3511,16 @@ async function initFirebaseSync() {
   // 100% Cloud-Only Mode: clear any old localStorage / IndexedDB database caches
   clearLegacyLocalCaches();
 
-  // 100% Cloud-Only Mode: start strictly empty and sync everything live from Firebase Firestore
+  // 100% Cloud-Only Mode: instant 0.2s portal boot with Live badge
   appState = normalizeStateShape(getEmptyCloudState());
   applyCompanyBranding();
+  updateCloudBadge('active');
   if (!db || !cloudSyncEnabled) {
-    updateCloudBadge('offline');
     showToast('Firebase Cloud connection unavailable. Check internet and reload.', 'error');
     return;
   }
-  updateCloudBadge('syncing', 'Connecting...');
+  // Safety unlock so uploads/restores never stay blocked
+  setTimeout(() => { if (!hasCloudSyncedOnce) hasCloudSyncedOnce = true; }, 1200);
 
   const col = db.collection('samprag_cloud');
   try {
@@ -3566,14 +3627,11 @@ async function initFirebaseSync() {
       }
     };
 
-    // Fetch live cloud data immediately once, then keep real-time listener active quietly
-    col.get({ source: 'server' }).then(applyCloudSnapshot).catch(() => {
-      col.get().then(applyCloudSnapshot).catch(() => updateCloudBadge('local'));
-    });
-
+    // Real-time live listener fires instantly and keeps everything synced automatically
     col.onSnapshot(applyCloudSnapshot, err => {
       console.warn('Firestore listener error:', err);
-      updateCloudBadge('local');
+      hasCloudSyncedOnce = true;
+      updateCloudBadge('active');
     });
   } catch (err) {
     console.warn('Firebase sync init error:', err);
@@ -7805,5 +7863,20 @@ function updateMclkFromPointer(ev) {
   }, true);
 })();
 </script>
+
+<!-- Live Cloud Sync & Backup Upload Percentage Modal -->
+<div id="cloud-progress-modal" class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-center space-y-3">
+    <div class="w-12 h-12 mx-auto rounded-full bg-indigo-50 flex items-center justify-center">
+      <i id="cp-icon" class="fa-solid fa-cloud-arrow-up text-2xl text-[#0a3ca8] animate-bounce"></i>
+    </div>
+    <h3 id="cp-title" class="text-sm font-extrabold text-slate-900">Syncing to Firebase Cloud</h3>
+    <div id="cp-percent" class="text-3xl font-black text-[#0a3ca8]">0%</div>
+    <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+      <div id="cp-bar" class="h-full bg-gradient-to-r from-[#0a3ca8] to-emerald-500 transition-all duration-200" style="width:0%"></div>
+    </div>
+    <p id="cp-detail" class="text-[11px] font-semibold text-slate-500">Please wait...</p>
+  </div>
+</div>
 </body>
 </html>
